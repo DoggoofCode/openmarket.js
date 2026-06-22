@@ -1,0 +1,55 @@
+:root {
+  /* Backgrounds */
+  --bg:              oklch(0.095 0.000 0);
+  --surface:         oklch(0.135 0.008 110);
+  --surface-hover:   oklch(0.165 0.009 110);
+  --surface-active:  oklch(0.190 0.012 110);
+
+  /* Borders */
+  --border:          oklch(0.240 0.014 110);
+  --border-subtle:   oklch(0.185 0.010 110);
+
+  /* Typography */
+  --ink:             oklch(0.930 0.006 110);
+  --ink-muted:       oklch(0.560 0.018 110);
+  --ink-faint:       oklch(0.380 0.012 110);
+
+  /* Brand */
+  --primary:         oklch(0.720 0.092 110);
+  --primary-dim:     oklch(0.560 0.065 110);
+
+  /* Semantic — direction only, never decoration */
+  --gain:            oklch(0.620 0.140 155);
+  --gain-subtle:     oklch(0.620 0.140 155 / 0.12);
+  --loss:            oklch(0.610 0.170 25);
+  --loss-subtle:     oklch(0.610 0.170 25 / 0.12);
+
+  /* Chart */
+  --chart-line:      oklch(0.640 0.110 205);
+  --chart-fill:      oklch(0.640 0.110 205 / 0.07);
+  --chart-grid:      oklch(0.240 0.014 110);
+  --chart-buy:       oklch(0.620 0.140 155);
+  --chart-sell:      oklch(0.610 0.170 25);
+
+  /* Z-index scale */
+  --z-sticky:        10;
+  --z-dropdown:      100;
+  --z-modal:         200;
+  --z-toast:         300;
+  --z-tooltip:       400;
+
+  /* Spacing — 8px grid */
+  --s1:  0.25rem;   /* 4px  */
+  --s2:  0.5rem;    /* 8px  */
+  --s3:  0.75rem;   /* 12px */
+  --s4:  1rem;      /* 16px */
+  --s5:  1.25rem;   /* 20px */
+  --s6:  1.5rem;    /* 24px */
+  --s8:  2rem;      /* 32px */
+  --s10: 2.5rem;    /* 40px */
+  --s12: 3rem;      /* 48px */
+
+  /* Layout */
+  --sidebar-w:    216px;
+  --topbar-h:     52px;
+}
