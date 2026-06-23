@@ -50,6 +50,7 @@ export interface TradeMarker {
   ts: number;
   portfolioValue: number;
   type: TradeType;
+  accountId: string;
   instrumentSymbol: string;
   quantity: number;
   price: number;

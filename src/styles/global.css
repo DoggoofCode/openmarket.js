@@ -522,6 +522,15 @@ body {
   background: var(--surface-hover);
 }
 
+.holdings-table__row--clickable {
+  cursor: pointer;
+}
+
+.holdings-table__row--clickable:focus-visible td {
+  background: var(--surface-active);
+  outline: none;
+}
+
 .holdings-table tr:last-child td {
   border-bottom: none;
 }

@@ -174,6 +174,7 @@ export const TRADE_MARKERS: TradeMarker[] = TRADES.flatMap((tr) => {
     ts:               new Date(tr.date + 'T00:00:00Z').getTime(),
     portfolioValue:   pt.value,
     type:             tr.type,
+    accountId:        tr.accountId,
     instrumentSymbol: INSTRUMENTS[tr.instrumentId]?.symbol ?? tr.instrumentId,
     quantity:         tr.quantity,
     price:            tr.price,

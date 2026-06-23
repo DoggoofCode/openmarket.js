@@ -77,6 +77,10 @@ export function Dashboard({ theme, onToggleTheme }: Props) {
                 holdings={filteredHoldings}
                 accounts={ACCOUNTS}
                 groupByAccount={!selectedAccountId}
+                onNavigateToInstrument={(id) => {
+                  setSelectedInstrumentId(id);
+                  setView('instruments');
+                }}
               />
             </>
           )}

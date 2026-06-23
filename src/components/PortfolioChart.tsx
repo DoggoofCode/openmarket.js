@@ -103,7 +103,7 @@ function ChartTooltip({ active, payload, label, markers }: TooltipContentProps) 
   );
 }
 
-export function PortfolioChart({ timeRange, onRangeChange }: Props) {
+export function PortfolioChart({ timeRange, onRangeChange, selectedAccountId }: Props) {
   const cutoff = cutoffForRange(timeRange);
   const filteredHistory = PORTFOLIO_HISTORY.filter((p) => p.ts >= cutoff);
   const filteredMarkers = TRADE_MARKERS.filter((m) => m.ts >= cutoff);
@@ -193,38 +193,45 @@ export function PortfolioChart({ timeRange, onRangeChange }: Props) {
               animationEasing="ease-out"
             />
 
-            {filteredMarkers.map((marker) => (
-              <ReferenceDot
-                key={marker.tradeId}
-                x={marker.ts}
-                y={marker.portfolioValue}
-                r={0}
-                shape={(shapeProps: unknown) => {
-                  const { cx = 0, cy = 0 } = shapeProps as { cx?: number; cy?: number };
-                  return marker.type === 'buy' ? (
-                    <g>
-                      <circle cx={cx} cy={cy} r={12} fill="transparent" />
-                      <polygon
-                        points={`${cx},${cy - 8} ${cx + 6},${cy + 4} ${cx - 6},${cy + 4}`}
-                        fill="var(--chart-buy)"
-                        stroke="var(--bg)"
-                        strokeWidth={1.5}
-                      />
-                    </g>
-                  ) : (
-                    <g>
-                      <circle cx={cx} cy={cy} r={12} fill="transparent" />
-                      <polygon
-                        points={`${cx},${cy + 8} ${cx + 6},${cy - 4} ${cx - 6},${cy - 4}`}
-                        fill="var(--chart-sell)"
-                        stroke="var(--bg)"
-                        strokeWidth={1.5}
-                      />
-                    </g>
-                  );
-                }}
-              />
-            ))}
+            {filteredMarkers.map((marker) => {
+              const dimmed = selectedAccountId !== null && marker.accountId !== selectedAccountId;
+              const highlighted = selectedAccountId !== null && marker.accountId === selectedAccountId;
+              const size = dimmed ? 4 : highlighted ? 8 : 6;
+              const opacity = dimmed ? 0.2 : 1;
+              return (
+                <ReferenceDot
+                  key={marker.tradeId}
+                  x={marker.ts}
+                  y={marker.portfolioValue}
+                  r={0}
+                  shape={(shapeProps: unknown) => {
+                    const { cx = 0, cy = 0 } = shapeProps as { cx?: number; cy?: number };
+                    const hw = size * 0.75;
+                    return marker.type === 'buy' ? (
+                      <g opacity={opacity}>
+                        <circle cx={cx} cy={cy} r={12} fill="transparent" />
+                        <polygon
+                          points={`${cx},${cy - size} ${cx + hw},${cy + size * 0.5} ${cx - hw},${cy + size * 0.5}`}
+                          fill="var(--chart-buy)"
+                          stroke="var(--bg)"
+                          strokeWidth={highlighted ? 2 : 1.5}
+                        />
+                      </g>
+                    ) : (
+                      <g opacity={opacity}>
+                        <circle cx={cx} cy={cy} r={12} fill="transparent" />
+                        <polygon
+                          points={`${cx},${cy + size} ${cx + hw},${cy - size * 0.5} ${cx - hw},${cy - size * 0.5}`}
+                          fill="var(--chart-sell)"
+                          stroke="var(--bg)"
+                          strokeWidth={highlighted ? 2 : 1.5}
+                        />
+                      </g>
+                    );
+                  }}
+                />
+              );
+            })}
           </AreaChart>
         </ResponsiveContainer>
       </div>

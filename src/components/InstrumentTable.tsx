@@ -5,6 +5,7 @@ interface Props {
   holdings: HoldingRow[];
   accounts: Account[];
   groupByAccount: boolean;
+  onNavigateToInstrument: (instrumentId: string) => void;
 }
 
 const fmtUSD = new Intl.NumberFormat('en-US', {
@@ -91,11 +92,19 @@ function ChangeCell({ value }: ChangeProps) {
 
 interface HoldingRowProps {
   holding: HoldingRow;
+  onClick: () => void;
 }
 
-function HoldingTableRow({ holding: h }: HoldingRowProps) {
+function HoldingTableRow({ holding: h, onClick }: HoldingRowProps) {
   return (
-    <tr>
+    <tr
+      className="holdings-table__row--clickable"
+      onClick={onClick}
+      onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && onClick()}
+      tabIndex={0}
+      role="button"
+      aria-label={`View ${h.name} detail`}
+    >
       <td>
         <strong style={{ fontFamily: 'IBM Plex Mono, monospace', fontSize: '0.8125rem', letterSpacing: '-0.01em' }}>
           {h.symbol}
@@ -116,7 +125,7 @@ function HoldingTableRow({ holding: h }: HoldingRowProps) {
   );
 }
 
-export function InstrumentTable({ holdings, accounts, groupByAccount }: Props) {
+export function InstrumentTable({ holdings, accounts, groupByAccount, onNavigateToInstrument }: Props) {
   const [sortKey, setSortKey] = useState<SortKey>('marketValue');
   const [sortDir, setSortDir] = useState<SortDir>('desc');
   const [grouped, setGrouped] = useState(groupByAccount);
@@ -198,12 +207,12 @@ export function InstrumentTable({ holdings, accounts, groupByAccount }: Props) {
                     <td colSpan={8}>{acct.name} · {acct.institution}</td>
                   </tr>,
                   ...rows.map((h) => (
-                    <HoldingTableRow key={`${h.instrumentId}-${h.accountId}`} holding={h} />
+                    <HoldingTableRow key={`${h.instrumentId}-${h.accountId}`} holding={h} onClick={() => onNavigateToInstrument(h.instrumentId)} />
                   )),
                 ];
               })
             : sorted.map((h) => (
-                <HoldingTableRow key={`${h.instrumentId}-${h.accountId}`} holding={h} />
+                <HoldingTableRow key={`${h.instrumentId}-${h.accountId}`} holding={h} onClick={() => onNavigateToInstrument(h.instrumentId)} />
               ))}
         </tbody>
       </table>
