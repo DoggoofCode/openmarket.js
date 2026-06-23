@@ -130,12 +130,28 @@ function NewsRow({ item }: { item: NewsItem }) {
       target="_blank"
       rel="noopener noreferrer"
     >
-      <span className="news-item__headline">{item.title}</span>
-      <span className="news-item__meta">
-        <span className="news-item__publisher">{item.publisher}</span>
-        <span className="news-item__dot" aria-hidden="true">·</span>
-        <span className="news-item__time num">{timeAgo(item.publishedAt)}</span>
-      </span>
+      <div className="news-item__body">
+        <div className="news-item__text">
+          <span className="news-item__headline">{item.title}</span>
+          {item.summary && (
+            <span className="news-item__summary">{item.summary}</span>
+          )}
+          <span className="news-item__meta">
+            <span className="news-item__publisher">{item.publisher}</span>
+            <span className="news-item__dot" aria-hidden="true">·</span>
+            <span className="news-item__time num">{timeAgo(item.publishedAt)}</span>
+          </span>
+        </div>
+        {item.thumbnail && (
+          <img
+            className="news-item__thumb"
+            src={item.thumbnail}
+            alt=""
+            aria-hidden="true"
+            loading="lazy"
+          />
+        )}
+      </div>
     </a>
   );
 }
