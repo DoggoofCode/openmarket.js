@@ -2,6 +2,7 @@ interface Props {
   label: string;
   totalValue: number;
   dayChangePct: number;
+  pnl?: number | null;
   theme: 'dark' | 'light';
   onToggleTheme: () => void;
   onRefresh: () => void;
@@ -12,6 +13,15 @@ interface Props {
 }
 
 const fmtValue = (v: number) =>
+  new Intl.NumberFormat('en-US', {
+    style: 'currency',
+    currency: 'USD',
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  }).format(v);
+
+const fmtPnl = (v: number) =>
+  (v >= 0 ? '+' : '') +
   new Intl.NumberFormat('en-US', {
     style: 'currency',
     currency: 'USD',
@@ -38,7 +48,7 @@ function MoonIcon() {
   );
 }
 
-export function TopBar({ label, totalValue, dayChangePct, theme, onToggleTheme, onRefresh, syncing, isLive, onToggleLive, onMenuOpen }: Props) {
+export function TopBar({ label, totalValue, dayChangePct, pnl, theme, onToggleTheme, onRefresh, syncing, isLive, onToggleLive, onMenuOpen }: Props) {
   const isGain = dayChangePct >= 0;
   const changeClass = isGain ? 'gain' : 'loss';
   const arrow = isGain ? '▲' : '▼';
@@ -57,10 +67,13 @@ export function TopBar({ label, totalValue, dayChangePct, theme, onToggleTheme, 
         >{fmtValue(totalValue)}</span>
         <span className={`topbar__change num ${changeClass}`}>
           <span className="change-arrow" aria-hidden="true">{arrow}</span>
-          <span aria-label={`${sign}${dayChangePct.toFixed(2)} percent today`}>
-            {sign}{dayChangePct.toFixed(2)}%
-          </span>
+          <span>{sign}{dayChangePct.toFixed(2)}%</span>
         </span>
+        {pnl != null && (
+          <span className={`topbar__change num ${pnl >= 0 ? 'gain' : 'loss'}`}>
+            {fmtPnl(pnl)}
+          </span>
+        )}
       </div>
 
       <div className="topbar__right">

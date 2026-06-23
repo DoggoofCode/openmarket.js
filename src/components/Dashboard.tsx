@@ -148,6 +148,7 @@ export function Dashboard({ theme, onToggleTheme }: Props) {
           label={displayLabel}
           totalValue={displayValue}
           dayChangePct={displayChangePct}
+          pnl={view === 'instruments' ? instrumentValue - instrumentCost : null}
           theme={theme}
           onToggleTheme={onToggleTheme}
           onRefresh={refresh}
