@@ -1,6 +1,3 @@
-import { sessionLabel } from '../hooks/useLivePrices';
-import type { MarketState } from '../hooks/useLivePrices';
-
 interface Props {
   label: string;
   totalValue: number;
@@ -11,7 +8,6 @@ interface Props {
   syncing: boolean;
   isLive: boolean;
   onToggleLive: () => void;
-  marketState: MarketState;
   onMenuOpen: () => void;
 }
 
@@ -42,7 +38,7 @@ function MoonIcon() {
   );
 }
 
-export function TopBar({ label, totalValue, dayChangePct, theme, onToggleTheme, onRefresh, syncing, isLive, onToggleLive, marketState, onMenuOpen }: Props) {
+export function TopBar({ label, totalValue, dayChangePct, theme, onToggleTheme, onRefresh, syncing, isLive, onToggleLive, onMenuOpen }: Props) {
   const isGain = dayChangePct >= 0;
   const changeClass = isGain ? 'gain' : 'loss';
   const arrow = isGain ? '▲' : '▼';
@@ -57,8 +53,7 @@ export function TopBar({ label, totalValue, dayChangePct, theme, onToggleTheme, 
       <div className="topbar__left">
         <span className="topbar__label">{label}</span>
         <span
-          className="topbar__value num price-source"
-          data-tip={`${isLive ? 'Live stream' : 'Auto-poll (30s)'} · ${sessionLabel(marketState)}`}
+          className="topbar__value num"
         >{fmtValue(totalValue)}</span>
         <span className={`topbar__change num ${changeClass}`}>
           <span className="change-arrow" aria-hidden="true">{arrow}</span>

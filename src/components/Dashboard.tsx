@@ -133,7 +133,6 @@ export function Dashboard({ theme, onToggleTheme }: Props) {
           syncing={syncing}
           isLive={isLive}
           onToggleLive={() => setIsLive((v) => !v)}
-          marketState={marketState ?? null}
           onMenuOpen={() => setSidebarOpen(true)}
         />
         <div className="content">
