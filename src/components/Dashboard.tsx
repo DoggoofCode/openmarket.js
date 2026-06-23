@@ -10,6 +10,8 @@ import {
   TOTAL_DAY_CHANGE_PCT,
 } from '../data/mock';
 import { useLivePrices } from '../hooks/useLivePrices';
+import type { PriceSourceInfo } from '../hooks/useLivePrices';
+import { useLiveStream } from '../hooks/useLiveStream';
 import type { HoldingRow, TimeRange, AppView } from '../types/portfolio';
 
 interface Props {
@@ -44,8 +46,19 @@ export function Dashboard({ theme, onToggleTheme }: Props) {
   const [selectedAccountId, setSelectedAccountId] = useState<string | null>(null);
   const [selectedInstrumentId, setSelectedInstrumentId] = useState<string>(FIRST_INSTRUMENT);
   const [timeRange, setTimeRange] = useState<TimeRange>('All');
+  const [isLive, setIsLive] = useState(false);
 
-  const { prices: livePrices, lastSync, syncing, refresh } = useLivePrices();
+  const { prices: pollPrices, lastSync, syncing, marketState, refresh } = useLivePrices();
+  const { prices: streamPrices, connected: streamConnected } = useLiveStream(isLive);
+
+  // Poll prices are always the warm baseline. Stream overrides per-symbol as ticks arrive.
+  const livePrices = isLive ? { ...pollPrices, ...streamPrices } : pollPrices;
+
+  const priceSource: PriceSourceInfo = {
+    isLive,
+    streamSymbols: new Set(Object.keys(streamPrices)),
+    marketState: marketState ?? null,
+  };
 
   const liveHoldings = useMemo(
     () => applyLivePrices(HOLDINGS, livePrices),
@@ -101,6 +114,9 @@ export function Dashboard({ theme, onToggleTheme }: Props) {
         onSelectInstrument={setSelectedInstrumentId}
         lastSync={lastSync}
         syncing={syncing}
+        isLive={isLive}
+        streamConnected={streamConnected}
+        marketState={marketState}
       />
       <main className="main">
         <TopBar
@@ -111,6 +127,9 @@ export function Dashboard({ theme, onToggleTheme }: Props) {
           onToggleTheme={onToggleTheme}
           onRefresh={refresh}
           syncing={syncing}
+          isLive={isLive}
+          onToggleLive={() => setIsLive((v) => !v)}
+          marketState={marketState ?? null}
         />
         <div className="content">
           {view === 'overview' && (
@@ -124,6 +143,7 @@ export function Dashboard({ theme, onToggleTheme }: Props) {
                 holdings={filteredHoldings}
                 accounts={ACCOUNTS}
                 groupByAccount={!selectedAccountId}
+                priceSource={priceSource}
                 onNavigateToInstrument={(id) => {
                   setSelectedInstrumentId(id);
                   setView('instruments');

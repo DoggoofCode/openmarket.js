@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import type { Account, HoldingRow, AppView } from '../types/portfolio';
+import type { MarketState } from '../hooks/useLivePrices';
 import { INSTRUMENTS, TRADES } from '../data/mock';
 
 interface Props {
@@ -14,6 +15,9 @@ interface Props {
   onSelectInstrument: (id: string) => void;
   lastSync: Date | null;
   syncing: boolean;
+  isLive: boolean;
+  streamConnected: boolean;
+  marketState: MarketState;
 }
 
 function useSyncLabel(lastSync: Date | null, syncing: boolean): string {
@@ -25,7 +29,7 @@ function useSyncLabel(lastSync: Date | null, syncing: boolean): string {
 
     function update() {
       const secs = Math.floor((Date.now() - lastSync!.getTime()) / 1000);
-      if (secs < 10) setLabel('Just synced');
+      if (secs < 3) setLabel('Syncing…');
       else if (secs < 60) setLabel(`Synced ${secs}s ago`);
       else setLabel(`Synced ${Math.floor(secs / 60)}m ago`);
     }
@@ -82,7 +86,7 @@ const PORTFOLIO_INSTRUMENTS = Object.keys(INSTRUMENTS).filter((id) =>
 export function Sidebar({
   accounts, holdings, selectedAccountId, onSelectAccount,
   totalValue, view, onSelectView, selectedInstrumentId, onSelectInstrument,
-  lastSync, syncing,
+  lastSync, syncing, isLive, streamConnected, marketState,
 }: Props) {
   const [openAccounts, setOpenAccounts] = useState<Set<string>>(new Set());
   const syncLabel = useSyncLabel(lastSync, syncing);
@@ -229,7 +233,23 @@ export function Sidebar({
       <footer className="sidebar__footer">
         <div className="sidebar__total-label">Total portfolio</div>
         <div className="sidebar__total-value num">{fmtFull(totalValue)}</div>
-        <div className="sidebar__sync">{syncLabel}</div>
+        {isLive
+          ? streamConnected
+            ? (
+              <div className="sidebar__sync sidebar__sync--live">
+                <span className="sidebar__live-dot" aria-hidden="true" />
+                Live
+                {(marketState === 'PRE' || marketState === 'PREPRE') && (
+                  <span className="sidebar__session-note">pre-market</span>
+                )}
+                {(marketState === 'POST' || marketState === 'POSTPOST') && (
+                  <span className="sidebar__session-note">after-hours</span>
+                )}
+              </div>
+            )
+            : <div className="sidebar__sync sidebar__sync--connecting">Connecting…</div>
+          : <div className="sidebar__sync">{syncLabel}</div>
+        }
         <div style={{ marginTop: 'var(--s3)', display: 'flex', flexDirection: 'column', gap: 'var(--s1)' }}>
           {accounts.map((acct) => (
             <div key={acct.id} style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.6875rem', color: 'var(--ink-faint)' }}>

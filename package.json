@@ -13,9 +13,13 @@
     "cors": "^2.8.6",
     "date-fns": "^4.1.0",
     "express": "^5.2.1",
+    "node-fetch": "^3.3.2",
+    "protobufjs": "^8.6.4",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
     "recharts": "^2.13.3",
+    "tough-cookie": "^6.0.1",
+    "ws": "^8.21.0",
     "yahoo-finance2": "^3.15.3"
   },
   "devDependencies": {

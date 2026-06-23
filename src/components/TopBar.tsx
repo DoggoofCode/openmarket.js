@@ -1,3 +1,6 @@
+import { sessionLabel } from '../hooks/useLivePrices';
+import type { MarketState } from '../hooks/useLivePrices';
+
 interface Props {
   label: string;
   totalValue: number;
@@ -6,6 +9,9 @@ interface Props {
   onToggleTheme: () => void;
   onRefresh: () => void;
   syncing: boolean;
+  isLive: boolean;
+  onToggleLive: () => void;
+  marketState: MarketState;
 }
 
 const fmtValue = (v: number) =>
@@ -35,7 +41,7 @@ function MoonIcon() {
   );
 }
 
-export function TopBar({ label, totalValue, dayChangePct, theme, onToggleTheme, onRefresh, syncing }: Props) {
+export function TopBar({ label, totalValue, dayChangePct, theme, onToggleTheme, onRefresh, syncing, isLive, onToggleLive, marketState }: Props) {
   const isGain = dayChangePct >= 0;
   const changeClass = isGain ? 'gain' : 'loss';
   const arrow = isGain ? '▲' : '▼';
@@ -49,7 +55,10 @@ export function TopBar({ label, totalValue, dayChangePct, theme, onToggleTheme, 
     <header className="topbar" role="banner">
       <div className="topbar__left">
         <span className="topbar__label">{label}</span>
-        <span className="topbar__value num">{fmtValue(totalValue)}</span>
+        <span
+          className="topbar__value num price-source"
+          data-tip={`${isLive ? 'Live stream' : 'Auto-poll (30s)'} · ${sessionLabel(marketState)}`}
+        >{fmtValue(totalValue)}</span>
         <span className={`topbar__change num ${changeClass}`}>
           <span className="change-arrow" aria-hidden="true">{arrow}</span>
           <span aria-label={`${sign}${dayChangePct.toFixed(2)} percent today`}>
@@ -71,8 +80,9 @@ export function TopBar({ label, totalValue, dayChangePct, theme, onToggleTheme, 
         <button
           className="topbar__refresh"
           onClick={onRefresh}
+          disabled={isLive}
           aria-label="Refresh portfolio data"
-          title="Refresh"
+          title={isLive ? 'Disabled in live mode' : 'Refresh'}
         >
           <svg
             width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true"
@@ -83,6 +93,16 @@ export function TopBar({ label, totalValue, dayChangePct, theme, onToggleTheme, 
             <path d="M12 2v3.5H8.5"
               stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
           </svg>
+        </button>
+        <button
+          className={`topbar__live-btn${isLive ? ' topbar__live-btn--active' : ''}`}
+          onClick={onToggleLive}
+          aria-pressed={isLive}
+          aria-label={isLive ? 'Switch to poll mode' : 'Switch to live stream'}
+          title={isLive ? 'Currently Live; click to disconnect' : 'Go live'}
+        >
+          <span className="topbar__live-dot" aria-hidden="true" />
+          LIVE
         </button>
       </div>
     </header>

@@ -4,6 +4,11 @@
   to { transform: rotate(360deg); }
 }
 
+@keyframes pulse-dot {
+  0%, 100% { opacity: 1; }
+  50%       { opacity: 0.25; }
+}
+
 /* ─── Reset ──────────────────────────────────────────────────────────────── */
 *, *::before, *::after {
   box-sizing: border-box;
@@ -228,6 +233,36 @@ body {
   color: var(--ink-faint);
 }
 
+.sidebar__sync--live {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  color: oklch(0.65 0.17 142);
+  font-weight: 600;
+  letter-spacing: 0.03em;
+}
+
+.sidebar__sync--connecting {
+  color: var(--ink-faint);
+  font-style: italic;
+}
+
+.sidebar__session-note {
+  font-size: 0.625rem;
+  font-weight: 400;
+  color: oklch(0.65 0.17 142 / 0.7);
+  letter-spacing: 0;
+}
+
+.sidebar__live-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  animation: pulse-dot 1.2s ease-in-out infinite;
+  flex-shrink: 0;
+}
+
 /* ─── Main area ──────────────────────────────────────────────────────────── */
 .main {
   display: flex;
@@ -301,10 +336,97 @@ body {
   transition: color 120ms, border-color 120ms, background 120ms;
 }
 
-.topbar__refresh:hover {
+.topbar__refresh:hover:not(:disabled) {
   color: var(--ink);
   border-color: var(--border-subtle);
   background: var(--surface-hover);
+}
+
+.topbar__refresh:disabled {
+  opacity: 0.3;
+  cursor: not-allowed;
+}
+
+/* ─── Price source tooltip ──────────────────────────────────────────────────── */
+.price-source {
+  position: relative;
+  display: inline-block;
+  text-decoration: underline dotted var(--ink-faint);
+  text-underline-offset: 3px;
+  cursor: help;
+}
+
+.price-source::before {
+  content: attr(data-tip);
+  position: absolute;
+  bottom: calc(100% + 6px);
+  right: 0;
+  background: var(--surface);
+  border: 1px solid var(--border-subtle, var(--border));
+  color: var(--ink);
+  font-size: 0.6875rem;
+  font-weight: 400;
+  font-family: -apple-system, 'Helvetica Neue', Helvetica, Arial, sans-serif;
+  font-variant-numeric: normal;
+  letter-spacing: 0;
+  padding: 4px 8px;
+  border-radius: 5px;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 100ms;
+  z-index: 200;
+  box-shadow: 0 2px 8px oklch(0 0 0 / 0.12);
+}
+
+.price-source:hover::before {
+  opacity: 1;
+}
+
+/* ─── Live button ───────────────────────────────────────────────────────────── */
+.topbar__live-btn {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 9px;
+  border-radius: 5px;
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--ink-faint);
+  font-family: inherit;
+  font-size: 0.625rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  cursor: pointer;
+  transition: color 120ms, border-color 120ms, background 120ms;
+}
+
+.topbar__live-btn:hover {
+  color: var(--ink-muted);
+  border-color: var(--border-subtle);
+}
+
+.topbar__live-btn--active {
+  border-color: oklch(0.65 0.17 142 / 0.6);
+  background: oklch(0.65 0.17 142 / 0.1);
+  color: oklch(0.65 0.17 142);
+}
+
+.topbar__live-btn--active:hover {
+  background: oklch(0.65 0.17 142 / 0.16);
+  border-color: oklch(0.65 0.17 142 / 0.8);
+}
+
+.topbar__live-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  flex-shrink: 0;
+}
+
+.topbar__live-btn--active .topbar__live-dot {
+  animation: pulse-dot 1.2s ease-in-out infinite;
 }
 
 /* ─── Dashboard content ──────────────────────────────────────────────────── */
