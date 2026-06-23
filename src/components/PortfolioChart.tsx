@@ -16,6 +16,20 @@ const TODAY_TS = new Date('2026-06-22T00:00:00Z').getTime();
 const DAY_MS = 24 * 60 * 60 * 1000;
 const RANGES: TimeRange[] = ['1M', '3M', '6M', '1Y', 'All'];
 
+// Dates that must always survive downsampling so bisection can land on them exactly
+const TRADE_DATE_SET = new Set(TRADE_MARKERS.map((m) => new Date(m.ts).toISOString().slice(0, 10)));
+
+// Thin daily data to ~1 point per week for the All view, always keeping trade dates.
+// Without this, the All range has ~1341 points over ~1100px (0.82px/pt) and Recharts'
+// pixel-based bisection skips roughly 1 in 5 data points entirely.
+function downsample(points: typeof PORTFOLIO_HISTORY, step: number) {
+  return points.filter((p, i) =>
+    i % step === 0 ||
+    i === points.length - 1 ||
+    TRADE_DATE_SET.has(p.date)
+  );
+}
+
 const RANGE_DAYS: Record<TimeRange, number> = {
   '1M': 30, '3M': 90, '6M': 180, '1Y': 365, 'All': 0,
 };
@@ -79,24 +93,33 @@ interface TooltipContentProps {
   markers: TradeMarker[];
 }
 
+const FIVE_DAYS_MS = 5 * 24 * 60 * 60 * 1000;
+
 function ChartTooltip({ active, payload, label, markers }: TooltipContentProps) {
   if (!active || !payload?.length) return null;
-  const ts = label as number;
+  const hoveredTs = Number(label);
   const value = payload[0]?.value as number | undefined;
   if (value === undefined) return null;
 
-  const tradesOnDay = markers.filter((m) => m.ts === Number(label));
+  const nearbyTrades = markers
+    .filter((m) => Math.abs(m.ts - hoveredTs) <= FIVE_DAYS_MS)
+    .sort((a, b) => Math.abs(a.ts - hoveredTs) - Math.abs(b.ts - hoveredTs));
 
   return (
     <div className="chart-tooltip" role="tooltip">
-      <div className="chart-tooltip__date">{format(new Date(ts), 'd MMM yyyy')}</div>
+      <div className="chart-tooltip__date">{format(new Date(hoveredTs), 'd MMM yyyy')}</div>
       <div className="chart-tooltip__value num">{fmtCurrency(value)}</div>
-      {tradesOnDay.map((t) => (
+      {nearbyTrades.map((t) => (
         <div key={t.tradeId} className="chart-tooltip__trade">
           <span className={t.type === 'buy' ? 'gain' : 'loss'}>
             {t.type === 'buy' ? '▲' : '▼'}
           </span>{' '}
           {t.instrumentSymbol} × {t.quantity.toLocaleString('en-US')} @ ${t.price.toFixed(2)}
+          {t.ts !== hoveredTs && (
+            <span className="faint" style={{ marginLeft: 6, fontSize: '0.625rem' }}>
+              {format(new Date(t.ts), 'd MMM')}
+            </span>
+          )}
         </div>
       ))}
     </div>
@@ -106,6 +129,8 @@ function ChartTooltip({ active, payload, label, markers }: TooltipContentProps) 
 export function PortfolioChart({ timeRange, onRangeChange, selectedAccountId }: Props) {
   const cutoff = cutoffForRange(timeRange);
   const filteredHistory = PORTFOLIO_HISTORY.filter((p) => p.ts >= cutoff);
+  // Downsample to ~5-day steps for All view to ensure every point has ≥1px
+  const chartHistory = timeRange === 'All' ? downsample(filteredHistory, 5) : filteredHistory;
   const filteredMarkers = TRADE_MARKERS.filter((m) => m.ts >= cutoff);
 
   const minTs = filteredHistory[0]?.ts ?? 0;
@@ -132,7 +157,7 @@ export function PortfolioChart({ timeRange, onRangeChange, selectedAccountId }: 
 
       <div className="chart-wrap">
         <ResponsiveContainer width="100%" height="100%">
-          <AreaChart data={filteredHistory} margin={{ top: 4, right: 0, left: 0, bottom: 0 }}>
+          <AreaChart data={chartHistory} margin={{ top: 4, right: 0, left: 0, bottom: 0 }}>
             <defs>
               <linearGradient id="areaGrad" x1="0" y1="0" x2="0" y2="1">
                 <stop offset="0%" stopColor="var(--chart-line)" stopOpacity={0.14} />
