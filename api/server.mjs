@@ -89,37 +89,41 @@ async function connectYahooStream() {
     yahooWs = ws;
     console.log('[stream] Connected to Yahoo streamer');
     ws.send(JSON.stringify({ subscribe: SYMBOLS }));
+    console.log('[stream] Subscribed to', SYMBOLS.join(', '));
   });
 
   ws.on('message', (data) => {
+    const buf = Buffer.isBuffer(data) ? data : Buffer.from(data);
+    console.log(`[stream] Raw frame: ${buf.length} bytes — 0x${buf.slice(0, 4).toString('hex')}`);
+
     try {
-      // Yahoo sends base64-encoded protobuf frames
-      const buf = Buffer.isBuffer(data) ? data : Buffer.from(data);
       let decoded;
       try {
-        // Try raw binary first
         decoded = PricingData.decode(buf);
       } catch {
-        // Fall back to base64
         decoded = PricingData.decode(Buffer.from(buf.toString(), 'base64'));
       }
 
       const msg = PricingData.toObject(decoded, { defaults: false });
-      if (!msg.id || !msg.price) return; // heartbeat or incomplete frame
+      if (!msg.id || !msg.price) {
+        console.log('[stream] Frame decoded but no id/price — skipping');
+        return;
+      }
 
+      console.log(`[stream] Tick: ${msg.id} $${msg.price.toFixed(2)}`);
       broadcastTick({
         id: msg.id,
         price: msg.price,
         change: msg.change ?? 0,
-        changePercent: msg.changePercent ?? 0, // percentage points; 0 outside market hours
+        changePercent: msg.changePercent ?? 0,
         dayHigh: msg.dayHigh ?? null,
         dayLow: msg.dayLow ?? null,
         dayVolume: msg.dayVolume ?? null,
-        marketSession: msg.marketSession ?? null, // 0=regular 1=pre 4=post
+        marketSession: msg.marketSession ?? null,
         time: Date.now(),
       });
     } catch (e) {
-      // Silently skip undecodable frames (heartbeats, etc.)
+      console.log('[stream] Decode error:', e.message, '— raw:', buf.slice(0, 16).toString('hex'));
     }
   });
 
@@ -167,6 +171,29 @@ setInterval(() => {
     try { client.write(': ping\n\n'); } catch { SSE_CLIENTS.delete(client); }
   }
 }, 20_000);
+
+// Keep Yahoo WS alive — some servers drop idle connections
+setInterval(() => {
+  if (yahooWs && yahooWs.readyState === WebSocket.OPEN) {
+    yahooWs.ping();
+    console.log('[stream] Sent keepalive ping to Yahoo WS');
+  } else if (!isConnecting && !reconnectTimer) {
+    console.log('[stream] Yahoo WS not open — triggering reconnect');
+    connectYahooStream();
+  }
+}, 30_000);
+
+// ─── Debug status endpoint ────────────────────────────────────────────────────
+app.get('/api/stream-status', (_req, res) => {
+  const stateNames = ['CONNECTING', 'OPEN', 'CLOSING', 'CLOSED'];
+  res.json({
+    yahooWs: yahooWs ? stateNames[yahooWs.readyState] : 'null',
+    isConnecting,
+    reconnectPending: !!reconnectTimer,
+    sseClients: SSE_CLIENTS.size,
+    symbols: SYMBOLS,
+  });
+});
 
 // ─── Existing REST endpoints ──────────────────────────────────────────────────
 app.get('/api/history/:symbol', async (req, res) => {
