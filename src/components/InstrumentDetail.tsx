@@ -5,6 +5,8 @@ import {
   ResponsiveContainer, ReferenceDot,
 } from 'recharts';
 import { INSTRUMENTS, TRADES, PRICE_HISTORIES, ACCOUNTS } from '../data/mock';
+import { MOCK_NEWS } from '../data/mockNews';
+import type { NewsItem } from '../data/mockNews';
 
 // ─── Hooks ────────────────────────────────────────────────────────────────────
 
@@ -111,6 +113,31 @@ function fmtVol(v: number) {
   if (v >= 1e9) return `${(v / 1e9).toFixed(1)}B`;
   if (v >= 1e6) return `${(v / 1e6).toFixed(1)}M`;
   return v.toLocaleString('en-US');
+}
+
+function timeAgo(ms: number): string {
+  const secs = Math.floor((Date.now() - ms) / 1000);
+  if (secs < 3600)  return `${Math.floor(secs / 60)}m ago`;
+  if (secs < 86400) return `${Math.floor(secs / 3600)}h ago`;
+  return `${Math.floor(secs / 86400)}d ago`;
+}
+
+function NewsRow({ item }: { item: NewsItem }) {
+  return (
+    <a
+      className="news-item"
+      href={item.link}
+      target="_blank"
+      rel="noopener noreferrer"
+    >
+      <span className="news-item__headline">{item.title}</span>
+      <span className="news-item__meta">
+        <span className="news-item__publisher">{item.publisher}</span>
+        <span className="news-item__dot" aria-hidden="true">·</span>
+        <span className="news-item__time num">{timeAgo(item.publishedAt)}</span>
+      </span>
+    </a>
+  );
 }
 
 function fmtYAxis(v: number) {
@@ -492,6 +519,20 @@ export function InstrumentDetail({ instrumentId }: Props) {
           </tbody>
         </table>
       </div>
+
+      {/* Newsroom */}
+      {(() => {
+        const news = MOCK_NEWS[instrumentId] ?? [];
+        if (news.length === 0) return null;
+        return (
+          <div className="instr-news">
+            <div className="instr-section-label">Newsroom</div>
+            <div className="news-list">
+              {news.map((item) => <NewsRow key={item.id} item={item} />)}
+            </div>
+          </div>
+        );
+      })()}
     </div>
   );
 }
