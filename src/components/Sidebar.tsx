@@ -1,7 +1,14 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import type { Account, HoldingRow, AppView } from '../types/portfolio';
 import type { MarketState } from '../hooks/useLivePrices';
 import { INSTRUMENTS, TRADES } from '../data/mock';
+
+const DUMMY_USER = {
+  name: 'Alex Morgan',
+  email: 'alex.morgan@example.com',
+  plan: 'Pro',
+  initials: 'AM',
+};
 
 interface Props {
   accounts: Account[];
@@ -85,6 +92,92 @@ const PORTFOLIO_INSTRUMENTS = Object.keys(INSTRUMENTS).filter((id) =>
   TRADES.some((t) => t.instrumentId === id)
 );
 
+function LogoDropdown() {
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    function handleClick(e: MouseEvent) {
+      if (ref.current && !ref.current.contains(e.target as Node)) {
+        setOpen(false);
+      }
+    }
+    document.addEventListener('mousedown', handleClick);
+    return () => document.removeEventListener('mousedown', handleClick);
+  }, [open]);
+
+  return (
+    <div className="logo-dropdown" ref={ref}>
+      <button
+        className="sidebar__logo sidebar__logo--btn"
+        onClick={() => setOpen((v) => !v)}
+        aria-haspopup="true"
+        aria-expanded={open}
+      >
+        <div className="sidebar__mark" aria-hidden="true" />
+        <span className="sidebar__name">openmarket</span>
+        <svg
+          className={`logo-dropdown__caret${open ? ' logo-dropdown__caret--open' : ''}`}
+          width="10" height="10" viewBox="0 0 10 10" fill="none" aria-hidden="true"
+        >
+          <path d="M2 3.5L5 6.5L8 3.5" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+      </button>
+
+      {open && (
+        <div className="logo-dropdown__menu" role="menu">
+          {/* User identity */}
+          <div className="logo-dropdown__user">
+            <div className="logo-dropdown__avatar" aria-hidden="true">{DUMMY_USER.initials}</div>
+            <div className="logo-dropdown__user-info">
+              <span className="logo-dropdown__user-name">{DUMMY_USER.name}</span>
+              <span className="logo-dropdown__user-email">{DUMMY_USER.email}</span>
+            </div>
+            <span className="logo-dropdown__plan-badge">{DUMMY_USER.plan}</span>
+          </div>
+
+          <div className="logo-dropdown__divider" />
+
+          {/* Settings items */}
+          <div className="logo-dropdown__section-label">Settings</div>
+          {[
+            { label: 'Account & Profile', icon: '○' },
+            { label: 'Preferences', icon: '◈' },
+            { label: 'Notifications', icon: '◎' },
+            { label: 'Data & Privacy', icon: '⬡' },
+            { label: 'API Keys', icon: '⌗' },
+          ].map(({ label, icon }) => (
+            <button key={label} className="logo-dropdown__item" role="menuitem">
+              <span className="logo-dropdown__item-icon" aria-hidden="true">{icon}</span>
+              {label}
+            </button>
+          ))}
+
+          <div className="logo-dropdown__divider" />
+
+          {[
+            { label: 'Keyboard shortcuts', icon: '⌨' },
+            { label: 'What\'s new', icon: '◈' },
+          ].map(({ label, icon }) => (
+            <button key={label} className="logo-dropdown__item" role="menuitem">
+              <span className="logo-dropdown__item-icon" aria-hidden="true">{icon}</span>
+              {label}
+            </button>
+          ))}
+
+          <div className="logo-dropdown__divider" />
+
+          <button className="logo-dropdown__item logo-dropdown__item--danger" role="menuitem">
+            <span className="logo-dropdown__item-icon" aria-hidden="true">→</span>
+            Sign out
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
+
 export function Sidebar({
   accounts, holdings, selectedAccountId, onSelectAccount,
   totalValue, view, onSelectView, selectedInstrumentId, onSelectInstrument,
@@ -114,10 +207,7 @@ export function Sidebar({
         <div className="sidebar__backdrop" onClick={onClose} aria-hidden="true" />
       )}
       <aside className={`sidebar${isOpen ? ' sidebar--open' : ''}`}>
-      <div className="sidebar__logo">
-        <div className="sidebar__mark" aria-hidden="true" />
-        <span className="sidebar__name">openmarket</span>
-      </div>
+      <LogoDropdown />
 
       <nav className="sidebar__nav" aria-label="Portfolio navigation">
         {/* Top-level view nav */}
