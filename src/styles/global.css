@@ -1133,6 +1133,36 @@ body {
   background: var(--surface-hover);
 }
 
+.news-item--skeleton {
+  pointer-events: none;
+}
+
+.skeleton {
+  display: block;
+  border-radius: 3px;
+  background: var(--surface-hover);
+  animation: skeleton-pulse 1.4s ease-in-out infinite;
+}
+
+.skeleton--title {
+  height: 0.75rem;
+  width: 90%;
+}
+
+.skeleton--short {
+  width: 60%;
+}
+
+.skeleton--meta {
+  height: 0.625rem;
+  width: 30%;
+}
+
+@keyframes skeleton-pulse {
+  0%, 100% { opacity: 1; }
+  50%       { opacity: 0.4; }
+}
+
 /* ─── Mobile sidebar ─────────────────────────────────────────────────────── */
 .topbar__menu-btn {
   display: none; /* hidden on desktop */

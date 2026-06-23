@@ -234,5 +234,29 @@ app.get('/api/quote/:symbol', async (req, res) => {
   }
 });
 
+app.get('/api/news/:symbol', async (req, res) => {
+  const { symbol } = req.params;
+  try {
+    const result = await yf.search(symbol, { newsCount: 8, quotesCount: 0 });
+    const news = (result.news ?? []).map((item) => {
+      // Pick the smallest thumbnail resolution to keep images fast
+      const resolutions = (item.thumbnail?.resolutions ?? [])
+        .slice()
+        .sort((a, b) => a.width - b.width);
+      return {
+        id: item.uuid,
+        title: item.title,
+        publisher: item.publisher,
+        publishedAt: item.providerPublishTime * 1000, // seconds → ms
+        link: item.link,
+        thumbnail: resolutions[0]?.url ?? null,
+      };
+    });
+    res.json(news);
+  } catch (e) {
+    res.status(500).json({ error: e.message });
+  }
+});
+
 const PORT = 3001;
 app.listen(PORT, () => console.log(`API server → http://localhost:${PORT}`));

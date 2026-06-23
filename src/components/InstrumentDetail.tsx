@@ -7,6 +7,7 @@ import {
 import { INSTRUMENTS, TRADES, PRICE_HISTORIES, ACCOUNTS } from '../data/mock';
 import { MOCK_NEWS } from '../data/mockNews';
 import type { NewsItem } from '../data/mockNews';
+import { useInstrumentNews } from '../hooks/useInstrumentNews';
 
 // ─── Hooks ────────────────────────────────────────────────────────────────────
 
@@ -233,6 +234,7 @@ export function InstrumentDetail({ instrumentId }: Props) {
 
   const { data, loading, fromCache } = useInstrumentHistory(instrumentId);
   const quote = useQuote(instr?.symbol ?? instrumentId, isFCN);
+  const { news: liveNews, loading: newsLoading } = useInstrumentNews(instr?.symbol, isFCN);
 
   const instrTrades = TRADES
     .filter((t) => t.instrumentId === instrumentId)
@@ -536,9 +538,29 @@ export function InstrumentDetail({ instrumentId }: Props) {
         </table>
       </div>
 
-      {/* Newsroom */}
-      {(() => {
-        const news = MOCK_NEWS[instrumentId] ?? [];
+      {/* Newsroom — live data with mock fallback for FCN or fetch failure */}
+      {!isFCN && (() => {
+        const news = liveNews.length > 0 ? liveNews : (MOCK_NEWS[instrumentId] ?? []);
+        if (newsLoading) {
+          return (
+            <div className="instr-news">
+              <div className="instr-section-label">Newsroom</div>
+              <div className="news-list news-list--loading">
+                {[0, 1, 2].map((i) => (
+                  <div key={i} className="news-item news-item--skeleton">
+                    <div className="news-item__body">
+                      <div className="news-item__text">
+                        <span className="skeleton skeleton--title" />
+                        <span className="skeleton skeleton--title skeleton--short" />
+                        <span className="skeleton skeleton--meta" />
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          );
+        }
         if (news.length === 0) return null;
         return (
           <div className="instr-news">
