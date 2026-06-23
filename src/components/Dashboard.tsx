@@ -41,12 +41,21 @@ function applyLivePrices(
 
 const FIRST_INSTRUMENT = Object.keys(INSTRUMENTS)[0];
 
+// NYSE regular session: Mon–Fri, 09:30–16:00 America/New_York
+function isRegularMarketHours(): boolean {
+  const etNow = new Date(new Date().toLocaleString('en-US', { timeZone: 'America/New_York' }));
+  const day = etNow.getDay(); // 0=Sun, 6=Sat
+  if (day === 0 || day === 6) return false;
+  const mins = etNow.getHours() * 60 + etNow.getMinutes();
+  return mins >= 9 * 60 + 30 && mins < 16 * 60;
+}
+
 export function Dashboard({ theme, onToggleTheme }: Props) {
   const [view, setView] = useState<AppView>('overview');
   const [selectedAccountId, setSelectedAccountId] = useState<string | null>(null);
   const [selectedInstrumentId, setSelectedInstrumentId] = useState<string>(FIRST_INSTRUMENT);
   const [timeRange, setTimeRange] = useState<TimeRange>('All');
-  const [isLive, setIsLive] = useState(true);
+  const [isLive, setIsLive] = useState(() => isRegularMarketHours());
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
   const { prices: pollPrices, lastSync, syncing, marketState, refresh } = useLivePrices();
