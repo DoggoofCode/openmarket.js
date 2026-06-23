@@ -14,6 +14,7 @@ interface Props {
   onSelectInstrument: (id: string) => void;
   lastSync: Date | null;
   syncing: boolean;
+  isLive: boolean;
 }
 
 function useSyncLabel(lastSync: Date | null, syncing: boolean): string {
@@ -82,7 +83,7 @@ const PORTFOLIO_INSTRUMENTS = Object.keys(INSTRUMENTS).filter((id) =>
 export function Sidebar({
   accounts, holdings, selectedAccountId, onSelectAccount,
   totalValue, view, onSelectView, selectedInstrumentId, onSelectInstrument,
-  lastSync, syncing,
+  lastSync, syncing, isLive,
 }: Props) {
   const [openAccounts, setOpenAccounts] = useState<Set<string>>(new Set());
   const syncLabel = useSyncLabel(lastSync, syncing);
@@ -229,7 +230,10 @@ export function Sidebar({
       <footer className="sidebar__footer">
         <div className="sidebar__total-label">Total portfolio</div>
         <div className="sidebar__total-value num">{fmtFull(totalValue)}</div>
-        <div className="sidebar__sync">{syncLabel}</div>
+        {isLive
+          ? <div className="sidebar__sync sidebar__sync--live"><span className="sidebar__live-dot" aria-hidden="true" />Live</div>
+          : <div className="sidebar__sync">{syncLabel}</div>
+        }
         <div style={{ marginTop: 'var(--s3)', display: 'flex', flexDirection: 'column', gap: 'var(--s1)' }}>
           {accounts.map((acct) => (
             <div key={acct.id} style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.6875rem', color: 'var(--ink-faint)' }}>

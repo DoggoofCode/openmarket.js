@@ -6,6 +6,8 @@ interface Props {
   onToggleTheme: () => void;
   onRefresh: () => void;
   syncing: boolean;
+  isLive: boolean;
+  onToggleLive: () => void;
 }
 
 const fmtValue = (v: number) =>
@@ -35,7 +37,7 @@ function MoonIcon() {
   );
 }
 
-export function TopBar({ label, totalValue, dayChangePct, theme, onToggleTheme, onRefresh, syncing }: Props) {
+export function TopBar({ label, totalValue, dayChangePct, theme, onToggleTheme, onRefresh, syncing, isLive, onToggleLive }: Props) {
   const isGain = dayChangePct >= 0;
   const changeClass = isGain ? 'gain' : 'loss';
   const arrow = isGain ? '▲' : '▼';
@@ -71,8 +73,9 @@ export function TopBar({ label, totalValue, dayChangePct, theme, onToggleTheme, 
         <button
           className="topbar__refresh"
           onClick={onRefresh}
+          disabled={isLive}
           aria-label="Refresh portfolio data"
-          title="Refresh"
+          title={isLive ? 'Disabled in live mode' : 'Refresh'}
         >
           <svg
             width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true"
@@ -83,6 +86,16 @@ export function TopBar({ label, totalValue, dayChangePct, theme, onToggleTheme, 
             <path d="M12 2v3.5H8.5"
               stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
           </svg>
+        </button>
+        <button
+          className={`topbar__live-btn${isLive ? ' topbar__live-btn--active' : ''}`}
+          onClick={onToggleLive}
+          aria-pressed={isLive}
+          aria-label={isLive ? 'Switch to poll mode' : 'Switch to live stream'}
+          title={isLive ? 'Live — click to disconnect' : 'Go live'}
+        >
+          <span className="topbar__live-dot" aria-hidden="true" />
+          LIVE
         </button>
       </div>
     </header>

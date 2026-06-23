@@ -44,6 +44,7 @@ export function Dashboard({ theme, onToggleTheme }: Props) {
   const [selectedAccountId, setSelectedAccountId] = useState<string | null>(null);
   const [selectedInstrumentId, setSelectedInstrumentId] = useState<string>(FIRST_INSTRUMENT);
   const [timeRange, setTimeRange] = useState<TimeRange>('All');
+  const [isLive, setIsLive] = useState(false);
 
   const { prices: livePrices, lastSync, syncing, refresh } = useLivePrices();
 
@@ -101,6 +102,7 @@ export function Dashboard({ theme, onToggleTheme }: Props) {
         onSelectInstrument={setSelectedInstrumentId}
         lastSync={lastSync}
         syncing={syncing}
+        isLive={isLive}
       />
       <main className="main">
         <TopBar
@@ -111,6 +113,8 @@ export function Dashboard({ theme, onToggleTheme }: Props) {
           onToggleTheme={onToggleTheme}
           onRefresh={refresh}
           syncing={syncing}
+          isLive={isLive}
+          onToggleLive={() => setIsLive((v) => !v)}
         />
         <div className="content">
           {view === 'overview' && (
