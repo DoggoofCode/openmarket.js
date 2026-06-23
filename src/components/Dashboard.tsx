@@ -46,7 +46,8 @@ export function Dashboard({ theme, onToggleTheme }: Props) {
   const [selectedAccountId, setSelectedAccountId] = useState<string | null>(null);
   const [selectedInstrumentId, setSelectedInstrumentId] = useState<string>(FIRST_INSTRUMENT);
   const [timeRange, setTimeRange] = useState<TimeRange>('All');
-  const [isLive, setIsLive] = useState(false);
+  const [isLive, setIsLive] = useState(true);
+  const [sidebarOpen, setSidebarOpen] = useState(false);
 
   const { prices: pollPrices, lastSync, syncing, marketState, refresh } = useLivePrices();
   const { prices: streamPrices, connected: streamConnected } = useLiveStream(isLive);
@@ -98,6 +99,7 @@ export function Dashboard({ theme, onToggleTheme }: Props) {
   function handleSelectView(v: AppView) {
     setView(v);
     if (v !== 'overview') setSelectedAccountId(null);
+    setSidebarOpen(false);
   }
 
   return (
@@ -117,6 +119,8 @@ export function Dashboard({ theme, onToggleTheme }: Props) {
         isLive={isLive}
         streamConnected={streamConnected}
         marketState={marketState}
+        isOpen={sidebarOpen}
+        onClose={() => setSidebarOpen(false)}
       />
       <main className="main">
         <TopBar
@@ -130,6 +134,7 @@ export function Dashboard({ theme, onToggleTheme }: Props) {
           isLive={isLive}
           onToggleLive={() => setIsLive((v) => !v)}
           marketState={marketState ?? null}
+          onMenuOpen={() => setSidebarOpen(true)}
         />
         <div className="content">
           {view === 'overview' && (

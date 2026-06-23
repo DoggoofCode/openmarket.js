@@ -18,6 +18,8 @@ interface Props {
   isLive: boolean;
   streamConnected: boolean;
   marketState: MarketState;
+  isOpen: boolean;
+  onClose: () => void;
 }
 
 function useSyncLabel(lastSync: Date | null, syncing: boolean): string {
@@ -86,7 +88,7 @@ const PORTFOLIO_INSTRUMENTS = Object.keys(INSTRUMENTS).filter((id) =>
 export function Sidebar({
   accounts, holdings, selectedAccountId, onSelectAccount,
   totalValue, view, onSelectView, selectedInstrumentId, onSelectInstrument,
-  lastSync, syncing, isLive, streamConnected, marketState,
+  lastSync, syncing, isLive, streamConnected, marketState, isOpen, onClose,
 }: Props) {
   const [openAccounts, setOpenAccounts] = useState<Set<string>>(new Set());
   const syncLabel = useSyncLabel(lastSync, syncing);
@@ -106,7 +108,12 @@ export function Sidebar({
     holdings.filter((h) => h.accountId === accountId).reduce((s, h) => s + h.marketValue, 0);
 
   return (
-    <aside className="sidebar">
+    <>
+      {/* Mobile backdrop — tap to close */}
+      {isOpen && (
+        <div className="sidebar__backdrop" onClick={onClose} aria-hidden="true" />
+      )}
+      <aside className={`sidebar${isOpen ? ' sidebar--open' : ''}`}>
       <div className="sidebar__logo">
         <div className="sidebar__mark" aria-hidden="true" />
         <span className="sidebar__name">openmarket</span>
@@ -260,5 +267,6 @@ export function Sidebar({
         </div>
       </footer>
     </aside>
+    </>
   );
 }

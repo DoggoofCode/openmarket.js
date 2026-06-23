@@ -5,3 +5,6 @@ dist/
 /tmp/
 screenshot.mjs
 check-errors.mjs
+.claude/
+.impeccable/
+vite.config.ts.timestamp-*.mjs
