@@ -1,5 +1,9 @@
 @import './tokens.css';
 
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
 /* ─── Reset ──────────────────────────────────────────────────────────────── */
 *, *::before, *::after {
   box-sizing: border-box;

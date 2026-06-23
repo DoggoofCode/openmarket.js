@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import type { Account, HoldingRow, AppView } from '../types/portfolio';
 import { INSTRUMENTS, TRADES } from '../data/mock';
 
@@ -12,6 +12,30 @@ interface Props {
   onSelectView: (v: AppView) => void;
   selectedInstrumentId: string | null;
   onSelectInstrument: (id: string) => void;
+  lastSync: Date | null;
+  syncing: boolean;
+}
+
+function useSyncLabel(lastSync: Date | null, syncing: boolean): string {
+  const [label, setLabel] = useState('Loading…');
+
+  useEffect(() => {
+    if (syncing) { setLabel('Syncing…'); return; }
+    if (!lastSync) return;
+
+    function update() {
+      const secs = Math.floor((Date.now() - lastSync!.getTime()) / 1000);
+      if (secs < 10) setLabel('Just synced');
+      else if (secs < 60) setLabel(`Synced ${secs}s ago`);
+      else setLabel(`Synced ${Math.floor(secs / 60)}m ago`);
+    }
+
+    update();
+    const id = setInterval(update, 1_000);
+    return () => clearInterval(id);
+  }, [lastSync, syncing]);
+
+  return label;
 }
 
 const fmtCompact = (v: number) =>
@@ -58,8 +82,10 @@ const PORTFOLIO_INSTRUMENTS = Object.keys(INSTRUMENTS).filter((id) =>
 export function Sidebar({
   accounts, holdings, selectedAccountId, onSelectAccount,
   totalValue, view, onSelectView, selectedInstrumentId, onSelectInstrument,
+  lastSync, syncing,
 }: Props) {
   const [openAccounts, setOpenAccounts] = useState<Set<string>>(new Set());
+  const syncLabel = useSyncLabel(lastSync, syncing);
 
   const toggleAccount = (id: string) => {
     setOpenAccounts((prev) => {
@@ -203,7 +229,7 @@ export function Sidebar({
       <footer className="sidebar__footer">
         <div className="sidebar__total-label">Total portfolio</div>
         <div className="sidebar__total-value num">{fmtFull(totalValue)}</div>
-        <div className="sidebar__sync">Synced 2 min ago</div>
+        <div className="sidebar__sync">{syncLabel}</div>
         <div style={{ marginTop: 'var(--s3)', display: 'flex', flexDirection: 'column', gap: 'var(--s1)' }}>
           {accounts.map((acct) => (
             <div key={acct.id} style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.6875rem', color: 'var(--ink-faint)' }}>

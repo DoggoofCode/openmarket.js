@@ -4,6 +4,8 @@ interface Props {
   dayChangePct: number;
   theme: 'dark' | 'light';
   onToggleTheme: () => void;
+  onRefresh: () => void;
+  syncing: boolean;
 }
 
 const fmtValue = (v: number) =>
@@ -33,7 +35,7 @@ function MoonIcon() {
   );
 }
 
-export function TopBar({ label, totalValue, dayChangePct, theme, onToggleTheme }: Props) {
+export function TopBar({ label, totalValue, dayChangePct, theme, onToggleTheme, onRefresh, syncing }: Props) {
   const isGain = dayChangePct >= 0;
   const changeClass = isGain ? 'gain' : 'loss';
   const arrow = isGain ? '▲' : '▼';
@@ -68,10 +70,14 @@ export function TopBar({ label, totalValue, dayChangePct, theme, onToggleTheme }
         </button>
         <button
           className="topbar__refresh"
+          onClick={onRefresh}
           aria-label="Refresh portfolio data"
           title="Refresh"
         >
-          <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true">
+          <svg
+            width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true"
+            style={syncing ? { animation: 'spin 0.8s linear infinite', transformOrigin: '50% 50%' } : undefined}
+          >
             <path d="M12 7A5 5 0 1 1 7 2a5 5 0 0 1 3.5 1.5L12 2"
               stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
             <path d="M12 2v3.5H8.5"

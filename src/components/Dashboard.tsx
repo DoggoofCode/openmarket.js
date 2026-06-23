@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
 import { Sidebar } from './Sidebar';
 import { TopBar } from './TopBar';
 import { PortfolioChart } from './PortfolioChart';
@@ -7,13 +7,34 @@ import { HistoryView } from './HistoryView';
 import { InstrumentDetail } from './InstrumentDetail';
 import {
   ACCOUNTS, HOLDINGS, INSTRUMENTS,
-  TOTAL_PORTFOLIO_VALUE, TOTAL_DAY_CHANGE_PCT,
+  TOTAL_DAY_CHANGE_PCT,
 } from '../data/mock';
-import type { TimeRange, AppView } from '../types/portfolio';
+import { useLivePrices } from '../hooks/useLivePrices';
+import type { HoldingRow, TimeRange, AppView } from '../types/portfolio';
 
 interface Props {
   theme: 'dark' | 'light';
   onToggleTheme: () => void;
+}
+
+function applyLivePrices(
+  holdings: HoldingRow[],
+  prices: Record<string, { price: number; dayChangePct: number }>,
+): HoldingRow[] {
+  return holdings.map((h) => {
+    const live = prices[h.instrumentId];
+    if (!live) return h;
+    const { price: currentPrice, dayChangePct } = live;
+    return {
+      ...h,
+      currentPrice,
+      dayChangePct: Math.round(dayChangePct * 100) / 100,
+      marketValue: Math.round(h.quantity * currentPrice * 100) / 100,
+      totalReturnPct: h.avgCostBasis > 0
+        ? Math.round(((currentPrice - h.avgCostBasis) / h.avgCostBasis) * 10000) / 100
+        : 0,
+    };
+  });
 }
 
 const FIRST_INSTRUMENT = Object.keys(INSTRUMENTS)[0];
@@ -24,13 +45,35 @@ export function Dashboard({ theme, onToggleTheme }: Props) {
   const [selectedInstrumentId, setSelectedInstrumentId] = useState<string>(FIRST_INSTRUMENT);
   const [timeRange, setTimeRange] = useState<TimeRange>('All');
 
+  const { prices: livePrices, lastSync, syncing, refresh } = useLivePrices();
+
+  const liveHoldings = useMemo(
+    () => applyLivePrices(HOLDINGS, livePrices),
+    [livePrices],
+  );
+
+  const totalLiveValue = useMemo(
+    () => Math.round(liveHoldings.reduce((s, h) => s + h.marketValue, 0) * 100) / 100,
+    [liveHoldings],
+  );
+
+  // Weighted portfolio day change from live equity prices; falls back to mock when no live data
+  const liveDayChangePct = useMemo(() => {
+    if (Object.keys(livePrices).length === 0) return TOTAL_DAY_CHANGE_PCT;
+    if (totalLiveValue === 0) return TOTAL_DAY_CHANGE_PCT;
+    const weighted = liveHoldings
+      .filter((h) => h.instrumentId in livePrices)
+      .reduce((s, h) => s + h.dayChangePct * (h.marketValue / totalLiveValue), 0);
+    return Math.round(weighted * 100) / 100;
+  }, [livePrices, liveHoldings, totalLiveValue]);
+
   const filteredHoldings = selectedAccountId
-    ? HOLDINGS.filter((h) => h.accountId === selectedAccountId)
-    : HOLDINGS;
+    ? liveHoldings.filter((h) => h.accountId === selectedAccountId)
+    : liveHoldings;
 
   const displayValue = selectedAccountId
     ? filteredHoldings.reduce((s, h) => s + h.marketValue, 0)
-    : TOTAL_PORTFOLIO_VALUE;
+    : totalLiveValue;
 
   const displayLabel =
     view === 'history' ? 'History'
@@ -48,22 +91,26 @@ export function Dashboard({ theme, onToggleTheme }: Props) {
     <div className="app">
       <Sidebar
         accounts={ACCOUNTS}
-        holdings={HOLDINGS}
+        holdings={liveHoldings}
         selectedAccountId={selectedAccountId}
         onSelectAccount={setSelectedAccountId}
-        totalValue={TOTAL_PORTFOLIO_VALUE}
+        totalValue={totalLiveValue}
         view={view}
         onSelectView={handleSelectView}
         selectedInstrumentId={selectedInstrumentId}
         onSelectInstrument={setSelectedInstrumentId}
+        lastSync={lastSync}
+        syncing={syncing}
       />
       <main className="main">
         <TopBar
           label={displayLabel}
           totalValue={displayValue}
-          dayChangePct={TOTAL_DAY_CHANGE_PCT}
+          dayChangePct={liveDayChangePct}
           theme={theme}
           onToggleTheme={onToggleTheme}
+          onRefresh={refresh}
+          syncing={syncing}
         />
         <div className="content">
           {view === 'overview' && (
