@@ -149,8 +149,8 @@ function HoldingTableRow({ holding: h, priceTip, onClick }: HoldingRowProps) {
       </td>
       <ChangeCell value={h.dayChangePct} />
       <ChangeCell value={h.totalReturnPct} />
-      <td className={`right num ${pnlValue(h) >= 0 ? 'gain' : 'loss'}`}>
-        {fmtPnl(h)}
+      <td className="right num">
+        <span className={pnlValue(h) >= 0 ? 'gain' : 'loss'}>{fmtPnl(h)}</span>
       </td>
       <td className="right num" style={{ fontWeight: 500 }}>{fmtValue(h)}</td>
     </tr>
