@@ -7,6 +7,20 @@ export interface LivePrice {
 
 export type MarketState = 'REGULAR' | 'PRE' | 'PREPRE' | 'POST' | 'POSTPOST' | 'CLOSED' | null;
 
+export function sessionLabel(state: MarketState): string {
+  if (!state || state === 'REGULAR') return 'Regular hours';
+  if (state === 'PRE' || state === 'PREPRE') return 'Pre-market';
+  if (state === 'POST' || state === 'POSTPOST') return 'After-hours';
+  if (state === 'CLOSED') return 'Market closed';
+  return 'Unknown';
+}
+
+export interface PriceSourceInfo {
+  isLive: boolean;
+  streamSymbols: Set<string>;
+  marketState: MarketState;
+}
+
 // Equity IDs that match Yahoo Finance symbols directly
 const EQUITY_IDS = ['AAPL', 'TSLA', 'NVDA', 'VOO', 'URTH'];
 

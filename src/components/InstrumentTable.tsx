@@ -1,11 +1,27 @@
 import { useState, useEffect } from 'react';
 import type { Account, HoldingRow, SortKey, SortDir } from '../types/portfolio';
+import type { PriceSourceInfo } from '../hooks/useLivePrices';
+import { sessionLabel } from '../hooks/useLivePrices';
 
 interface Props {
   holdings: HoldingRow[];
   accounts: Account[];
   groupByAccount: boolean;
+  priceSource: PriceSourceInfo;
   onNavigateToInstrument: (instrumentId: string) => void;
+}
+
+function buildPriceTip(h: HoldingRow, src: PriceSourceInfo): string {
+  let source: string;
+  if (h.type === 'fixed-coupon') {
+    source = 'Simulated (fixed-income)';
+  } else if (src.isLive && src.streamSymbols.has(h.instrumentId)) {
+    source = 'Live stream';
+  } else {
+    source = 'Auto-poll (30s)';
+  }
+  const session = h.type === 'fixed-coupon' ? '' : sessionLabel(src.marketState);
+  return session ? `${source} · ${session}` : source;
 }
 
 const fmtUSD = new Intl.NumberFormat('en-US', {
@@ -92,10 +108,11 @@ function ChangeCell({ value }: ChangeProps) {
 
 interface HoldingRowProps {
   holding: HoldingRow;
+  priceTip: string;
   onClick: () => void;
 }
 
-function HoldingTableRow({ holding: h, onClick }: HoldingRowProps) {
+function HoldingTableRow({ holding: h, priceTip, onClick }: HoldingRowProps) {
   return (
     <tr
       className="holdings-table__row--clickable"
@@ -117,7 +134,9 @@ function HoldingTableRow({ holding: h, onClick }: HoldingRowProps) {
         </span>
       </td>
       <td className="right num">{fmtQty(h)}</td>
-      <td className="right num">{fmtPrice(h)}</td>
+      <td className="right num">
+        <span className="price-source" data-tip={priceTip}>{fmtPrice(h)}</span>
+      </td>
       <ChangeCell value={h.dayChangePct} />
       <ChangeCell value={h.totalReturnPct} />
       <td className="right num" style={{ fontWeight: 500 }}>{fmtValue(h)}</td>
@@ -125,7 +144,7 @@ function HoldingTableRow({ holding: h, onClick }: HoldingRowProps) {
   );
 }
 
-export function InstrumentTable({ holdings, accounts, groupByAccount, onNavigateToInstrument }: Props) {
+export function InstrumentTable({ holdings, accounts, groupByAccount, priceSource, onNavigateToInstrument }: Props) {
   const [sortKey, setSortKey] = useState<SortKey>('marketValue');
   const [sortDir, setSortDir] = useState<SortDir>('desc');
   const [grouped, setGrouped] = useState(groupByAccount);
@@ -207,12 +226,12 @@ export function InstrumentTable({ holdings, accounts, groupByAccount, onNavigate
                     <td colSpan={8}>{acct.name} · {acct.institution}</td>
                   </tr>,
                   ...rows.map((h) => (
-                    <HoldingTableRow key={`${h.instrumentId}-${h.accountId}`} holding={h} onClick={() => onNavigateToInstrument(h.instrumentId)} />
+                    <HoldingTableRow key={`${h.instrumentId}-${h.accountId}`} holding={h} priceTip={buildPriceTip(h, priceSource)} onClick={() => onNavigateToInstrument(h.instrumentId)} />
                   )),
                 ];
               })
             : sorted.map((h) => (
-                <HoldingTableRow key={`${h.instrumentId}-${h.accountId}`} holding={h} onClick={() => onNavigateToInstrument(h.instrumentId)} />
+                <HoldingTableRow key={`${h.instrumentId}-${h.accountId}`} holding={h} priceTip={buildPriceTip(h, priceSource)} onClick={() => onNavigateToInstrument(h.instrumentId)} />
               ))}
         </tbody>
       </table>

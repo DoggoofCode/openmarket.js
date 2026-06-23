@@ -1,3 +1,6 @@
+import { sessionLabel } from '../hooks/useLivePrices';
+import type { MarketState } from '../hooks/useLivePrices';
+
 interface Props {
   label: string;
   totalValue: number;
@@ -8,6 +11,7 @@ interface Props {
   syncing: boolean;
   isLive: boolean;
   onToggleLive: () => void;
+  marketState: MarketState;
 }
 
 const fmtValue = (v: number) =>
@@ -37,7 +41,7 @@ function MoonIcon() {
   );
 }
 
-export function TopBar({ label, totalValue, dayChangePct, theme, onToggleTheme, onRefresh, syncing, isLive, onToggleLive }: Props) {
+export function TopBar({ label, totalValue, dayChangePct, theme, onToggleTheme, onRefresh, syncing, isLive, onToggleLive, marketState }: Props) {
   const isGain = dayChangePct >= 0;
   const changeClass = isGain ? 'gain' : 'loss';
   const arrow = isGain ? '▲' : '▼';
@@ -51,7 +55,10 @@ export function TopBar({ label, totalValue, dayChangePct, theme, onToggleTheme, 
     <header className="topbar" role="banner">
       <div className="topbar__left">
         <span className="topbar__label">{label}</span>
-        <span className="topbar__value num">{fmtValue(totalValue)}</span>
+        <span
+          className="topbar__value num price-source"
+          data-tip={`${isLive ? 'Live stream' : 'Auto-poll (30s)'} · ${sessionLabel(marketState)}`}
+        >{fmtValue(totalValue)}</span>
         <span className={`topbar__change num ${changeClass}`}>
           <span className="change-arrow" aria-hidden="true">{arrow}</span>
           <span aria-label={`${sign}${dayChangePct.toFixed(2)} percent today`}>
@@ -92,7 +99,7 @@ export function TopBar({ label, totalValue, dayChangePct, theme, onToggleTheme, 
           onClick={onToggleLive}
           aria-pressed={isLive}
           aria-label={isLive ? 'Switch to poll mode' : 'Switch to live stream'}
-          title={isLive ? 'Live — click to disconnect' : 'Go live'}
+          title={isLive ? 'Currently Live; click to disconnect' : 'Go live'}
         >
           <span className="topbar__live-dot" aria-hidden="true" />
           LIVE

@@ -10,6 +10,7 @@ import {
   TOTAL_DAY_CHANGE_PCT,
 } from '../data/mock';
 import { useLivePrices } from '../hooks/useLivePrices';
+import type { PriceSourceInfo } from '../hooks/useLivePrices';
 import { useLiveStream } from '../hooks/useLiveStream';
 import type { HoldingRow, TimeRange, AppView } from '../types/portfolio';
 
@@ -51,8 +52,13 @@ export function Dashboard({ theme, onToggleTheme }: Props) {
   const { prices: streamPrices, connected: streamConnected } = useLiveStream(isLive);
 
   // Poll prices are always the warm baseline. Stream overrides per-symbol as ticks arrive.
-  // This prevents gaps (symbols not yet ticked by the stream) from falling back to mock GBM prices.
   const livePrices = isLive ? { ...pollPrices, ...streamPrices } : pollPrices;
+
+  const priceSource: PriceSourceInfo = {
+    isLive,
+    streamSymbols: new Set(Object.keys(streamPrices)),
+    marketState: marketState ?? null,
+  };
 
   const liveHoldings = useMemo(
     () => applyLivePrices(HOLDINGS, livePrices),
@@ -123,6 +129,7 @@ export function Dashboard({ theme, onToggleTheme }: Props) {
           syncing={syncing}
           isLive={isLive}
           onToggleLive={() => setIsLive((v) => !v)}
+          marketState={marketState ?? null}
         />
         <div className="content">
           {view === 'overview' && (
@@ -136,6 +143,7 @@ export function Dashboard({ theme, onToggleTheme }: Props) {
                 holdings={filteredHoldings}
                 accounts={ACCOUNTS}
                 groupByAccount={!selectedAccountId}
+                priceSource={priceSource}
                 onNavigateToInstrument={(id) => {
                   setSelectedInstrumentId(id);
                   setView('instruments');
