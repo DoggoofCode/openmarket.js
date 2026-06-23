@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>404 — openmarket</title>
+  <script>
+    (function () {
+      var t = localStorage.getItem('om-theme') || 'dark';
+      document.documentElement.setAttribute('data-theme', t);
+    })();
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Antonio:wght@700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:           oklch(0.095 0.000 0);
+      --surface:      oklch(0.135 0.008 110);
+      --border:       oklch(0.240 0.014 110);
+      --ink:          oklch(0.930 0.006 110);
+      --ink-muted:    oklch(0.560 0.018 110);
+      --ink-faint:    oklch(0.380 0.012 110);
+      --primary:      oklch(0.720 0.092 110);
+    }
+
+    :root[data-theme="light"] {
+      --bg:           oklch(1.000 0.000 0);
+      --surface:      oklch(0.967 0.006 110);
+      --border:       oklch(0.875 0.013 110);
+      --ink:          oklch(0.140 0.012 110);
+      --ink-muted:    oklch(0.380 0.020 110);
+      --ink-faint:    oklch(0.450 0.018 110);
+      --primary:      oklch(0.430 0.085 110);
+    }
+
+    html, body {
+      height: 100%;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: -apple-system, 'Helvetica Neue', Helvetica, Arial, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      padding: 2rem;
+      text-align: center;
+    }
+
+    .mark {
+      width: 32px;
+      height: 32px;
+      border-radius: 6px;
+      background: var(--primary);
+      margin: 0 auto 2rem;
+    }
+
+    .code {
+      font-family: 'Antonio', sans-serif;
+      font-size: clamp(6rem, 20vw, 10rem);
+      font-weight: 700;
+      line-height: 1;
+      color: var(--ink);
+      letter-spacing: -0.03em;
+    }
+
+    .divider {
+      width: 40px;
+      height: 1px;
+      background: var(--border);
+      margin: 1.5rem auto;
+    }
+
+    .message {
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 0.8125rem;
+      color: var(--ink-muted);
+      letter-spacing: 0.02em;
+      margin-bottom: 2.5rem;
+    }
+
+    .home-link {
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 0.75rem;
+      color: var(--primary);
+      text-decoration: none;
+      border: 1px solid var(--border);
+      padding: 0.5rem 1.25rem;
+      border-radius: 4px;
+      letter-spacing: 0.04em;
+      transition: background 150ms ease, border-color 150ms ease;
+    }
+
+    .home-link:hover {
+      background: var(--surface);
+      border-color: var(--primary);
+    }
+  </style>
+</head>
+<body>
+  <div class="mark"></div>
+  <div class="code">404</div>
+  <div class="divider"></div>
+  <p class="message">This page doesn't exist.</p>
+  <a class="home-link" href="/">← back to openmarket</a>
+</body>
+</html>
