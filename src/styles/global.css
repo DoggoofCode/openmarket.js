@@ -242,6 +242,11 @@ body {
   letter-spacing: 0.03em;
 }
 
+.sidebar__sync--connecting {
+  color: var(--ink-faint);
+  font-style: italic;
+}
+
 .sidebar__live-dot {
   width: 6px;
   height: 6px;

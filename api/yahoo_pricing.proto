@@ -1,0 +1,18 @@
+syntax = "proto2";
+
+// Reverse-engineered from Yahoo Finance WebSocket stream.
+// Only f1/f2/f7 are present in pre/after-market; remaining fields
+// appear during regular market hours (9:30–16:00 ET).
+message PricingData {
+  optional string id            = 1;   // ticker symbol
+  optional float  price         = 2;   // current price
+  optional float  change        = 4;   // price change from prev close
+  optional float  changePercent = 5;   // % change (percentage points, e.g. 1.82)
+  optional int32  marketSession = 7;   // 0=regular, 1=pre, 4=post, 3=extended
+  optional float  openPrice     = 16;
+  optional float  previousClose = 19;
+  optional float  dayHigh       = 20;
+  optional float  dayLow        = 21;
+  optional float  dayVolume     = 29;
+  optional int32  marketHours   = 37;
+}

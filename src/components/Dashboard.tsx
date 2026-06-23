@@ -10,6 +10,7 @@ import {
   TOTAL_DAY_CHANGE_PCT,
 } from '../data/mock';
 import { useLivePrices } from '../hooks/useLivePrices';
+import { useLiveStream } from '../hooks/useLiveStream';
 import type { HoldingRow, TimeRange, AppView } from '../types/portfolio';
 
 interface Props {
@@ -46,7 +47,11 @@ export function Dashboard({ theme, onToggleTheme }: Props) {
   const [timeRange, setTimeRange] = useState<TimeRange>('All');
   const [isLive, setIsLive] = useState(false);
 
-  const { prices: livePrices, lastSync, syncing, refresh } = useLivePrices();
+  const { prices: pollPrices, lastSync, syncing, refresh } = useLivePrices();
+  const { prices: streamPrices, connected: streamConnected } = useLiveStream(isLive);
+
+  // When live, use stream prices; otherwise use polled prices
+  const livePrices = isLive ? streamPrices : pollPrices;
 
   const liveHoldings = useMemo(
     () => applyLivePrices(HOLDINGS, livePrices),
@@ -103,6 +108,7 @@ export function Dashboard({ theme, onToggleTheme }: Props) {
         lastSync={lastSync}
         syncing={syncing}
         isLive={isLive}
+        streamConnected={streamConnected}
       />
       <main className="main">
         <TopBar
