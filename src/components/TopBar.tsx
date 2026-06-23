@@ -12,6 +12,7 @@ interface Props {
   isLive: boolean;
   onToggleLive: () => void;
   marketState: MarketState;
+  onMenuOpen: () => void;
 }
 
 const fmtValue = (v: number) =>
@@ -41,7 +42,7 @@ function MoonIcon() {
   );
 }
 
-export function TopBar({ label, totalValue, dayChangePct, theme, onToggleTheme, onRefresh, syncing, isLive, onToggleLive, marketState }: Props) {
+export function TopBar({ label, totalValue, dayChangePct, theme, onToggleTheme, onRefresh, syncing, isLive, onToggleLive, marketState, onMenuOpen }: Props) {
   const isGain = dayChangePct >= 0;
   const changeClass = isGain ? 'gain' : 'loss';
   const arrow = isGain ? '▲' : '▼';
@@ -103,6 +104,16 @@ export function TopBar({ label, totalValue, dayChangePct, theme, onToggleTheme, 
         >
           <span className="topbar__live-dot" aria-hidden="true" />
           LIVE
+        </button>
+        <button
+          className="topbar__menu-btn"
+          onClick={onMenuOpen}
+          aria-label="Open navigation menu"
+          aria-haspopup="true"
+        >
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <path d="M2 4h12M2 8h12M2 12h12" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+          </svg>
         </button>
       </div>
     </header>
