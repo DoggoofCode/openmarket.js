@@ -94,9 +94,21 @@ export function Dashboard({ theme, onToggleTheme }: Props) {
     ? liveHoldings.filter((h) => h.accountId === selectedAccountId)
     : liveHoldings;
 
-  const displayValue = selectedAccountId
-    ? filteredHoldings.reduce((s, h) => s + h.marketValue, 0)
-    : totalLiveValue;
+  // Instrument view: aggregate across all accounts holding this instrument
+  const instrumentHoldings = liveHoldings.filter((h) => h.instrumentId === selectedInstrumentId);
+  const instrumentValue = Math.round(instrumentHoldings.reduce((s, h) => s + h.marketValue, 0) * 100) / 100;
+  const instrumentCost = instrumentHoldings.reduce((s, h) => s + h.quantity * h.avgCostBasis, 0);
+  const instrumentReturnPct = instrumentCost > 0
+    ? Math.round(((instrumentValue - instrumentCost) / instrumentCost) * 10000) / 100
+    : 0;
+
+  const displayValue = view === 'instruments'
+    ? instrumentValue
+    : selectedAccountId
+      ? filteredHoldings.reduce((s, h) => s + h.marketValue, 0)
+      : totalLiveValue;
+
+  const displayChangePct = view === 'instruments' ? instrumentReturnPct : liveDayChangePct;
 
   const displayLabel =
     view === 'history' ? 'History'
@@ -135,7 +147,7 @@ export function Dashboard({ theme, onToggleTheme }: Props) {
         <TopBar
           label={displayLabel}
           totalValue={displayValue}
-          dayChangePct={liveDayChangePct}
+          dayChangePct={displayChangePct}
           theme={theme}
           onToggleTheme={onToggleTheme}
           onRefresh={refresh}
