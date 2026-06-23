@@ -16,7 +16,7 @@ html {
 }
 
 body {
-  font-family: 'IBM Plex Sans', system-ui, -apple-system, sans-serif;
+  font-family: -apple-system, 'Helvetica Neue', Helvetica, Arial, sans-serif;
   background: var(--bg);
   color: var(--ink);
   font-size: 0.8125rem;
@@ -570,6 +570,24 @@ body {
   background: oklch(0.700 0.060 260 / 0.08);
 }
 
+/* ─── Light mode badge overrides ─────────────────────────────────────────── */
+:root[data-theme="light"] .type-badge--stock {
+  color: oklch(0.300 0.110 205);
+  border-color: oklch(0.300 0.110 205 / 0.3);
+  background: oklch(0.300 0.110 205 / 0.07);
+}
+
+:root[data-theme="light"] .type-badge--etf {
+  border-color: oklch(0.430 0.085 110 / 0.35);
+  background: oklch(0.430 0.085 110 / 0.07);
+}
+
+:root[data-theme="light"] .type-badge--fixed-coupon {
+  color: oklch(0.340 0.065 260);
+  border-color: oklch(0.340 0.065 260 / 0.3);
+  background: oklch(0.340 0.065 260 / 0.07);
+}
+
 /* Change indicators */
 .change-cell {
   display: flex;
@@ -582,6 +600,299 @@ body {
 .change-arrow {
   font-size: 0.625rem;
   line-height: 1;
+}
+
+/* ─── Sidebar view nav ───────────────────────────────────────────────────── */
+.sidebar__view-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: var(--s3) var(--s3) var(--s2);
+  border-bottom: 1px solid var(--border-subtle);
+  margin-bottom: var(--s2);
+}
+
+.sidebar__view-btn {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  padding: var(--s2) var(--s3);
+  font-size: 0.8125rem;
+  color: var(--ink-muted);
+  border: none;
+  background: none;
+  border-radius: 5px;
+  width: 100%;
+  text-align: left;
+  cursor: pointer;
+  transition: color 100ms ease, background 100ms ease;
+}
+
+.sidebar__view-btn:hover {
+  color: var(--ink);
+  background: var(--surface-hover);
+}
+
+.sidebar__view-btn--active {
+  color: var(--ink);
+  background: var(--surface-active);
+  font-weight: 500;
+}
+
+/* ─── Sidebar instrument list ────────────────────────────────────────────── */
+.sidebar__instr-item {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: var(--s2) var(--s5);
+  border: none;
+  background: none;
+  width: 100%;
+  text-align: left;
+  cursor: pointer;
+  transition: background 100ms ease;
+  min-height: 44px;
+  justify-content: center;
+}
+
+.sidebar__instr-item:hover {
+  background: var(--surface-hover);
+}
+
+.sidebar__instr-item--active {
+  background: var(--surface-active);
+}
+
+.sidebar__instr-top {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+}
+
+.sidebar__instr-symbol {
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: var(--ink);
+}
+
+.sidebar__instr-bottom {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.sidebar__instr-name {
+  font-size: 0.6875rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 120px;
+}
+
+/* ─── Trade type badges ──────────────────────────────────────────────────── */
+.trade-type-badge {
+  display: inline-block;
+  font-size: 0.6875rem;
+  font-weight: 500;
+  padding: 2px 7px;
+  border-radius: 2px;
+  border: 1px solid;
+  white-space: nowrap;
+}
+
+.trade-type-badge--buy {
+  color: var(--gain);
+  border-color: var(--gain-subtle);
+  background: var(--gain-subtle);
+}
+
+.trade-type-badge--sell {
+  color: var(--loss);
+  border-color: var(--loss-subtle);
+  background: var(--loss-subtle);
+}
+
+/* ─── History view ───────────────────────────────────────────────────────── */
+.history-view {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s5);
+}
+
+.view-header {
+  display: flex;
+  align-items: baseline;
+  gap: var(--s4);
+}
+
+.view-title {
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--ink);
+  letter-spacing: -0.01em;
+}
+
+.view-subtitle {
+  font-size: 0.75rem;
+  color: var(--ink-faint);
+}
+
+.history-date {
+  color: var(--ink-muted);
+}
+
+.history-instrument {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.history-symbol {
+  font-weight: 500;
+  color: var(--ink);
+}
+
+.history-name {
+  font-size: 0.75rem;
+}
+
+.history-account {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.account-institution {
+  font-size: 0.8125rem;
+}
+
+.account-type {
+  font-size: 0.6875rem;
+  text-transform: capitalize;
+}
+
+/* ─── Instrument detail ──────────────────────────────────────────────────── */
+.instrument-detail {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s6);
+}
+
+.instr-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--s6);
+  padding-bottom: var(--s5);
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.instr-header__top {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  margin-bottom: var(--s1);
+}
+
+.instr-symbol {
+  font-size: 1.125rem;
+  font-weight: 600;
+  color: var(--ink);
+  letter-spacing: -0.02em;
+}
+
+.instr-name {
+  font-size: 0.875rem;
+}
+
+.instr-meta {
+  font-size: 0.75rem;
+}
+
+.instr-header__right {
+  text-align: right;
+  flex-shrink: 0;
+}
+
+.instr-price {
+  font-size: 1.375rem;
+  font-weight: 500;
+  color: var(--ink);
+  letter-spacing: -0.03em;
+  margin-bottom: var(--s1);
+}
+
+.instr-return {
+  font-size: 0.8125rem;
+}
+
+.instr-data-note {
+  font-size: 0.6875rem;
+  margin-top: var(--s1);
+}
+
+.instr-body {
+  display: grid;
+  grid-template-columns: 200px 1fr;
+  gap: var(--s6);
+  min-height: 260px;
+}
+
+.instr-stats {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s5);
+}
+
+.instr-stats__group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s2);
+}
+
+.stat-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--s3);
+}
+
+.stat-label {
+  font-size: 0.6875rem;
+  white-space: nowrap;
+}
+
+.stat-value {
+  font-size: 0.8125rem;
+  color: var(--ink);
+  text-align: right;
+}
+
+.instr-chart-wrap {
+  height: 260px;
+  position: relative;
+}
+
+.instr-loading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  font-size: 0.8125rem;
+}
+
+.instr-trades {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s3);
+}
+
+.instr-section-label {
+  font-size: 0.6875rem;
+  font-weight: 500;
+  color: var(--ink-faint);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
 }
 
 /* ─── Responsive ─────────────────────────────────────────────────────────── */

@@ -53,3 +53,38 @@
   --sidebar-w:    216px;
   --topbar-h:     52px;
 }
+
+/* ─── Light mode overrides ───────────────────────────────────────────────── */
+:root[data-theme="light"] {
+  /* Backgrounds */
+  --bg:              oklch(1.000 0.000 0);
+  --surface:         oklch(0.967 0.006 110);
+  --surface-hover:   oklch(0.952 0.009 110);
+  --surface-active:  oklch(0.935 0.013 110);
+
+  /* Borders */
+  --border:          oklch(0.875 0.013 110);
+  --border-subtle:   oklch(0.920 0.008 110);
+
+  /* Typography — all meet ≥4.5:1 vs white */
+  --ink:             oklch(0.140 0.012 110);
+  --ink-muted:       oklch(0.380 0.020 110);
+  --ink-faint:       oklch(0.450 0.018 110);
+
+  /* Brand — darker olive for contrast on white */
+  --primary:         oklch(0.430 0.085 110);
+  --primary-dim:     oklch(0.560 0.060 110);
+
+  /* Semantic */
+  --gain:            oklch(0.340 0.135 155);
+  --gain-subtle:     oklch(0.340 0.135 155 / 0.10);
+  --loss:            oklch(0.430 0.165 25);
+  --loss-subtle:     oklch(0.430 0.165 25 / 0.10);
+
+  /* Chart */
+  --chart-line:      oklch(0.370 0.120 205);
+  --chart-fill:      oklch(0.370 0.120 205 / 0.09);
+  --chart-grid:      oklch(0.875 0.013 110);
+  --chart-buy:       oklch(0.340 0.135 155);
+  --chart-sell:      oklch(0.430 0.165 25);
+}

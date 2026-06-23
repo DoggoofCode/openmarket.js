@@ -202,19 +202,25 @@ export function PortfolioChart({ timeRange, onRangeChange }: Props) {
                 shape={(shapeProps: unknown) => {
                   const { cx = 0, cy = 0 } = shapeProps as { cx?: number; cy?: number };
                   return marker.type === 'buy' ? (
-                    <polygon
-                      points={`${cx},${cy - 6} ${cx + 4.5},${cy + 2.5} ${cx - 4.5},${cy + 2.5}`}
-                      fill="var(--chart-buy)"
-                      stroke="var(--bg)"
-                      strokeWidth={1.5}
-                    />
+                    <g>
+                      <circle cx={cx} cy={cy} r={12} fill="transparent" />
+                      <polygon
+                        points={`${cx},${cy - 8} ${cx + 6},${cy + 4} ${cx - 6},${cy + 4}`}
+                        fill="var(--chart-buy)"
+                        stroke="var(--bg)"
+                        strokeWidth={1.5}
+                      />
+                    </g>
                   ) : (
-                    <polygon
-                      points={`${cx},${cy + 6} ${cx + 4.5},${cy - 2.5} ${cx - 4.5},${cy - 2.5}`}
-                      fill="var(--chart-sell)"
-                      stroke="var(--bg)"
-                      strokeWidth={1.5}
-                    />
+                    <g>
+                      <circle cx={cx} cy={cy} r={12} fill="transparent" />
+                      <polygon
+                        points={`${cx},${cy + 8} ${cx + 6},${cy - 4} ${cx - 6},${cy - 4}`}
+                        fill="var(--chart-sell)"
+                        stroke="var(--bg)"
+                        strokeWidth={1.5}
+                      />
+                    </g>
                   );
                 }}
               />

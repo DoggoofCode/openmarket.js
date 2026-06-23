@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import type { Account, HoldingRow } from '../types/portfolio';
+import type { Account, HoldingRow, AppView } from '../types/portfolio';
+import { INSTRUMENTS, TRADES } from '../data/mock';
 
 interface Props {
   accounts: Account[];
@@ -7,19 +8,57 @@ interface Props {
   selectedAccountId: string | null;
   onSelectAccount: (id: string | null) => void;
   totalValue: number;
+  view: AppView;
+  onSelectView: (v: AppView) => void;
+  selectedInstrumentId: string | null;
+  onSelectInstrument: (id: string) => void;
 }
 
 const fmtCompact = (v: number) =>
-  v >= 1_000_000
-    ? `$${(v / 1_000_000).toFixed(2)}M`
-    : v >= 1_000
-    ? `$${(v / 1_000).toFixed(1)}k`
-    : `$${v.toFixed(2)}`;
+  v >= 1_000_000 ? `$${(v / 1_000_000).toFixed(2)}M`
+  : v >= 1_000 ? `$${(v / 1_000).toFixed(1)}k`
+  : `$${v.toFixed(2)}`;
 
 const fmtFull = (v: number) =>
   new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(v);
 
-export function Sidebar({ accounts, holdings, selectedAccountId, onSelectAccount, totalValue }: Props) {
+function OverviewIcon() {
+  return (
+    <svg width="13" height="13" viewBox="0 0 13 13" fill="none" aria-hidden="true">
+      <rect x="1" y="1" width="4.5" height="4.5" rx="1" stroke="currentColor" strokeWidth="1.3" />
+      <rect x="7.5" y="1" width="4.5" height="4.5" rx="1" stroke="currentColor" strokeWidth="1.3" />
+      <rect x="1" y="7.5" width="4.5" height="4.5" rx="1" stroke="currentColor" strokeWidth="1.3" />
+      <rect x="7.5" y="7.5" width="4.5" height="4.5" rx="1" stroke="currentColor" strokeWidth="1.3" />
+    </svg>
+  );
+}
+
+function HistoryIcon() {
+  return (
+    <svg width="13" height="13" viewBox="0 0 13 13" fill="none" aria-hidden="true">
+      <circle cx="6.5" cy="6.5" r="5.5" stroke="currentColor" strokeWidth="1.3" />
+      <path d="M6.5 3.5V6.5L8.5 8.5" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+function InstrumentsIcon() {
+  return (
+    <svg width="13" height="13" viewBox="0 0 13 13" fill="none" aria-hidden="true">
+      <path d="M1 10L4.5 6 7 8.5 12 3" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+// All instruments that appear in at least one trade
+const PORTFOLIO_INSTRUMENTS = Object.keys(INSTRUMENTS).filter((id) =>
+  TRADES.some((t) => t.instrumentId === id)
+);
+
+export function Sidebar({
+  accounts, holdings, selectedAccountId, onSelectAccount,
+  totalValue, view, onSelectView, selectedInstrumentId, onSelectInstrument,
+}: Props) {
   const [openAccounts, setOpenAccounts] = useState<Set<string>>(new Set());
 
   const toggleAccount = (id: string) => {
@@ -44,70 +83,123 @@ export function Sidebar({ accounts, holdings, selectedAccountId, onSelectAccount
       </div>
 
       <nav className="sidebar__nav" aria-label="Portfolio navigation">
-        <button
-          className={`sidebar__item ${!selectedAccountId ? 'sidebar__item--active' : ''}`}
-          onClick={() => onSelectAccount(null)}
-          aria-current={!selectedAccountId ? 'page' : undefined}
-        >
-          <span className="sidebar__dot" aria-hidden="true" />
-          Overview
-        </button>
+        {/* Top-level view nav */}
+        <div className="sidebar__view-nav">
+          {([
+            ['overview', 'Overview', OverviewIcon],
+            ['history', 'History', HistoryIcon],
+            ['instruments', 'Instruments', InstrumentsIcon],
+          ] as const).map(([v, label, Icon]) => (
+            <button
+              key={v}
+              className={`sidebar__view-btn ${view === v ? 'sidebar__view-btn--active' : ''}`}
+              onClick={() => onSelectView(v)}
+              aria-current={view === v ? 'page' : undefined}
+            >
+              <Icon />
+              {label}
+            </button>
+          ))}
+        </div>
 
-        <div className="sidebar__section-label">Accounts</div>
+        {/* Overview context: accounts */}
+        {view === 'overview' && (
+          <>
+            <button
+              className={`sidebar__item ${!selectedAccountId ? 'sidebar__item--active' : ''}`}
+              onClick={() => onSelectAccount(null)}
+            >
+              <span className="sidebar__dot" aria-hidden="true" />
+              All accounts
+            </button>
 
-        {accounts.map((acct) => {
-          const isOpen = openAccounts.has(acct.id);
-          const isSelected = selectedAccountId === acct.id;
-          const acctHoldings = holdingsByAccount(acct.id);
+            <div className="sidebar__section-label">Accounts</div>
 
-          return (
-            <div key={acct.id}>
-              <button
-                className={`sidebar__item ${isSelected ? 'sidebar__item--active' : ''}`}
-                onClick={() => {
-                  onSelectAccount(isSelected ? null : acct.id);
-                  toggleAccount(acct.id);
-                }}
-                aria-expanded={isOpen}
-              >
-                <span className="sidebar__dot" aria-hidden="true" />
-                <span style={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                  {acct.name}
-                </span>
-                <svg
-                  className={`sidebar__chevron ${isOpen ? 'sidebar__chevron--open' : ''}`}
-                  viewBox="0 0 14 14"
-                  fill="none"
-                  aria-hidden="true"
+            {accounts.map((acct) => {
+              const isOpen = openAccounts.has(acct.id);
+              const isSelected = selectedAccountId === acct.id;
+              const acctHoldings = holdingsByAccount(acct.id);
+              return (
+                <div key={acct.id}>
+                  <button
+                    className={`sidebar__item ${isSelected ? 'sidebar__item--active' : ''}`}
+                    onClick={() => {
+                      onSelectAccount(isSelected ? null : acct.id);
+                      toggleAccount(acct.id);
+                    }}
+                    aria-expanded={isOpen}
+                  >
+                    <span className="sidebar__dot" aria-hidden="true" />
+                    <span style={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                      {acct.name}
+                    </span>
+                    <svg
+                      className={`sidebar__chevron ${isOpen ? 'sidebar__chevron--open' : ''}`}
+                      viewBox="0 0 14 14" fill="none" aria-hidden="true"
+                    >
+                      <path d="M5 3L9 7 5 11" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                    </svg>
+                  </button>
+                  <div className={`sidebar__sub ${isOpen ? 'sidebar__sub--open' : ''}`}>
+                    <ul>
+                      {acctHoldings.map((h) => (
+                        <li key={h.instrumentId}>
+                          <button className="sidebar__sub-item">
+                            <span>{h.symbol}</span>
+                            <span className="sidebar__sub-value">{fmtCompact(h.marketValue)}</span>
+                          </button>
+                        </li>
+                      ))}
+                      {acctHoldings.length === 0 && (
+                        <li><span className="sidebar__sub-item" style={{ color: 'var(--ink-faint)' }}>No holdings</span></li>
+                      )}
+                    </ul>
+                  </div>
+                </div>
+              );
+            })}
+          </>
+        )}
+
+        {/* Instruments context: instrument list */}
+        {view === 'instruments' && (
+          <>
+            <div className="sidebar__section-label">Instruments</div>
+            {PORTFOLIO_INSTRUMENTS.map((id) => {
+              const instr = INSTRUMENTS[id];
+              const holding = holdings.find((h) => h.instrumentId === id);
+              const isSelected = selectedInstrumentId === id;
+              const badgeClass = instr?.type === 'stock' ? 'type-badge--stock'
+                : instr?.type === 'etf' ? 'type-badge--etf'
+                : 'type-badge--fixed-coupon';
+              const badgeLabel = instr?.type === 'stock' ? 'STK'
+                : instr?.type === 'etf' ? 'ETF' : 'FCN';
+              return (
+                <button
+                  key={id}
+                  className={`sidebar__instr-item ${isSelected ? 'sidebar__instr-item--active' : ''}`}
+                  onClick={() => onSelectInstrument(id)}
                 >
-                  <path d="M5 3L9 7 5 11" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-                </svg>
-              </button>
-
-              <div className={`sidebar__sub ${isOpen ? 'sidebar__sub--open' : ''}`} role="list">
-                <ul>
-                  {acctHoldings.map((h) => (
-                    <li key={h.instrumentId} role="listitem">
-                      <button className="sidebar__sub-item">
-                        <span>{h.symbol}</span>
-                        <span className="sidebar__sub-value">{fmtCompact(h.marketValue)}</span>
-                      </button>
-                    </li>
-                  ))}
-                  {acctHoldings.length === 0 && (
-                    <li>
-                      <span className="sidebar__sub-item" style={{ color: 'var(--ink-faint)' }}>
-                        No holdings
-                      </span>
-                    </li>
-                  )}
-                </ul>
-              </div>
-            </div>
-          );
-        })}
+                  <div className="sidebar__instr-top">
+                    <span className="sidebar__instr-symbol">{instr?.symbol}</span>
+                    <span className={`type-badge ${badgeClass}`} style={{ fontSize: '0.5625rem', padding: '1px 4px' }}>
+                      {badgeLabel}
+                    </span>
+                  </div>
+                  <div className="sidebar__instr-bottom">
+                    <span className="sidebar__instr-name faint">{instr?.name}</span>
+                    {holding && (
+                      <span className="sidebar__sub-value">{fmtCompact(holding.marketValue)}</span>
+                    )}
+                  </div>
+                </button>
+              );
+            })}
+          </>
+        )}
       </nav>
 
+      {/* Footer — always visible */}
       <footer className="sidebar__footer">
         <div className="sidebar__total-label">Total portfolio</div>
         <div className="sidebar__total-value num">{fmtFull(totalValue)}</div>
