@@ -16,7 +16,10 @@ export function useLiveStream(enabled: boolean) {
       return;
     }
 
-    const es = new EventSource('/api/live');
+    // Vite's proxy closes SSE connections immediately (treats first flush as end-of-response).
+    // In dev, connect directly to the API server to bypass the proxy.
+    const base = import.meta.env.DEV ? 'http://localhost:3001' : '';
+    const es = new EventSource(`${base}/api/live`);
     esRef.current = es;
 
     es.onopen = () => {
