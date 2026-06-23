@@ -22,7 +22,7 @@ export interface PriceSourceInfo {
 }
 
 // Equity IDs that match Yahoo Finance symbols directly
-const EQUITY_IDS = ['AAPL', 'TSLA', 'NVDA', 'VOO', 'URTH'];
+const EQUITY_IDS = ['AAPL', 'TSLA', 'NVDA', 'VOO', 'URTH', 'SNX'];
 
 export function useLivePrices(intervalMs = 30_000) {
   const [prices, setPrices] = useState<Record<string, LivePrice>>({});
@@ -43,10 +43,10 @@ export function useLivePrices(intervalMs = 30_000) {
       EQUITY_IDS.forEach((id, i) => {
         const r = results[i];
         if (r.status === 'fulfilled' && r.value?.regularMarketPrice != null) {
-          // yahoo-finance2 returns regularMarketChangePercent as a decimal (0.0182 = 1.82%)
+          // yahoo-finance2 returns regularMarketChangePercent already in percentage points (-0.97 = -0.97%)
           next[id] = {
             price: r.value.regularMarketPrice,
-            dayChangePct: (r.value.regularMarketChangePercent ?? 0) * 100,
+            dayChangePct: r.value.regularMarketChangePercent ?? 0,
           };
         }
       });

@@ -3,13 +3,6 @@ import type { Account, HoldingRow, AppView } from '../types/portfolio';
 import type { MarketState } from '../hooks/useLivePrices';
 import { INSTRUMENTS, TRADES } from '../data/mock';
 
-const DUMMY_USER = {
-  name: 'Alex Morgan',
-  email: 'alex.morgan@example.com',
-  plan: 'Pro',
-  initials: 'AM',
-};
-
 interface Props {
   accounts: Account[];
   holdings: HoldingRow[];
@@ -99,9 +92,7 @@ function LogoDropdown() {
   useEffect(() => {
     if (!open) return;
     function handleClick(e: MouseEvent) {
-      if (ref.current && !ref.current.contains(e.target as Node)) {
-        setOpen(false);
-      }
+      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
     }
     document.addEventListener('mousedown', handleClick);
     return () => document.removeEventListener('mousedown', handleClick);
@@ -125,55 +116,26 @@ function LogoDropdown() {
         </svg>
       </button>
 
-      {open && (
-        <div className="logo-dropdown__menu" role="menu">
-          {/* User identity */}
-          <div className="logo-dropdown__user">
-            <div className="logo-dropdown__avatar" aria-hidden="true">{DUMMY_USER.initials}</div>
-            <div className="logo-dropdown__user-info">
-              <span className="logo-dropdown__user-name">{DUMMY_USER.name}</span>
-              <span className="logo-dropdown__user-email">{DUMMY_USER.email}</span>
-            </div>
-            <span className="logo-dropdown__plan-badge">{DUMMY_USER.plan}</span>
-          </div>
-
-          <div className="logo-dropdown__divider" />
-
-          {/* Settings items */}
-          <div className="logo-dropdown__section-label">Settings</div>
-          {[
-            { label: 'Account & Profile', icon: '○' },
-            { label: 'Preferences', icon: '◈' },
-            { label: 'Notifications', icon: '◎' },
-            { label: 'Data & Privacy', icon: '⬡' },
-            { label: 'API Keys', icon: '⌗' },
-          ].map(({ label, icon }) => (
-            <button key={label} className="logo-dropdown__item" role="menuitem">
-              <span className="logo-dropdown__item-icon" aria-hidden="true">{icon}</span>
-              {label}
-            </button>
-          ))}
-
-          <div className="logo-dropdown__divider" />
-
-          {[
-            { label: 'Keyboard shortcuts', icon: '⌨' },
-            { label: 'What\'s new', icon: '◈' },
-          ].map(({ label, icon }) => (
-            <button key={label} className="logo-dropdown__item" role="menuitem">
-              <span className="logo-dropdown__item-icon" aria-hidden="true">{icon}</span>
-              {label}
-            </button>
-          ))}
-
-          <div className="logo-dropdown__divider" />
-
-          <button className="logo-dropdown__item logo-dropdown__item--danger" role="menuitem">
-            <span className="logo-dropdown__item-icon" aria-hidden="true">→</span>
-            Sign out
-          </button>
+      <div
+        className="logo-dropdown__menu"
+        role="menu"
+        data-open={open ? 'true' : 'false'}
+        aria-hidden={!open}
+      >
+        <div className="logo-dropdown__user">
+          <svg width="28" height="28" viewBox="0 0 28 28" fill="none" aria-hidden="true" style={{ flexShrink: 0 }}>
+            <circle cx="14" cy="14" r="14" fill="var(--surface-hover)" />
+            <circle cx="14" cy="11" r="4" stroke="var(--ink-muted)" strokeWidth="1.3" />
+            <path d="M6 24c0-4.418 3.582-8 8-8s8 3.582 8 8" stroke="var(--ink-muted)" strokeWidth="1.3" strokeLinecap="round" />
+          </svg>
+          <span className="logo-dropdown__user-name">Demo User</span>
         </div>
-      )}
+
+        <div className="logo-dropdown__divider" />
+
+        <button className="logo-dropdown__item" role="menuitem">User Info</button>
+        <button className="logo-dropdown__item" role="menuitem">Settings</button>
+      </div>
     </div>
   );
 }
@@ -356,6 +318,7 @@ export function Sidebar({
           ))}
         </div>
       </footer>
+
     </aside>
     </>
   );

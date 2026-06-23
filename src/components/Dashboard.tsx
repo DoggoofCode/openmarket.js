@@ -61,8 +61,19 @@ export function Dashboard({ theme, onToggleTheme }: Props) {
   const { prices: pollPrices, lastSync, syncing, marketState, refresh } = useLivePrices();
   const { prices: streamPrices, connected: streamConnected } = useLiveStream(isLive);
 
-  // Poll prices are always the warm baseline. Stream overrides per-symbol as ticks arrive.
-  const livePrices = isLive ? { ...pollPrices, ...streamPrices } : pollPrices;
+  // Poll prices are the warm baseline. Stream overrides price per-symbol as ticks arrive,
+  // but we keep the poll's dayChangePct when the stream sends 0 (common outside market hours).
+  const livePrices = useMemo(() => {
+    if (!isLive) return pollPrices;
+    const merged = { ...pollPrices };
+    for (const [id, tick] of Object.entries(streamPrices)) {
+      merged[id] = {
+        price: tick.price,
+        dayChangePct: tick.dayChangePct !== 0 ? tick.dayChangePct : (pollPrices[id]?.dayChangePct ?? 0),
+      };
+    }
+    return merged;
+  }, [isLive, pollPrices, streamPrices]);
 
   const priceSource: PriceSourceInfo = {
     isLive,
