@@ -52,14 +52,10 @@ export function TopBar({ label, totalValue, dayChangePct, theme, onToggleTheme, 
     <header className="topbar" role="banner">
       <div className="topbar__left">
         <span className="topbar__label">{label}</span>
-        <span
-          className="topbar__value num"
-        >{fmtValue(totalValue)}</span>
+        <span className="topbar__value num">{fmtValue(totalValue)}</span>
         <span className={`topbar__change num ${changeClass}`}>
           <span className="change-arrow" aria-hidden="true">{arrow}</span>
-          <span aria-label={`${sign}${dayChangePct.toFixed(2)} percent today`}>
-            {sign}{dayChangePct.toFixed(2)}%
-          </span>
+          <span>{sign}{dayChangePct.toFixed(2)}%</span>
         </span>
       </div>
 

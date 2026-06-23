@@ -41,12 +41,21 @@ function applyLivePrices(
 
 const FIRST_INSTRUMENT = Object.keys(INSTRUMENTS)[0];
 
+// NYSE regular session: Mon–Fri, 09:30–16:00 America/New_York
+function isRegularMarketHours(): boolean {
+  const etNow = new Date(new Date().toLocaleString('en-US', { timeZone: 'America/New_York' }));
+  const day = etNow.getDay(); // 0=Sun, 6=Sat
+  if (day === 0 || day === 6) return false;
+  const mins = etNow.getHours() * 60 + etNow.getMinutes();
+  return mins >= 9 * 60 + 30 && mins < 16 * 60;
+}
+
 export function Dashboard({ theme, onToggleTheme }: Props) {
   const [view, setView] = useState<AppView>('overview');
   const [selectedAccountId, setSelectedAccountId] = useState<string | null>(null);
   const [selectedInstrumentId, setSelectedInstrumentId] = useState<string>(FIRST_INSTRUMENT);
   const [timeRange, setTimeRange] = useState<TimeRange>('All');
-  const [isLive, setIsLive] = useState(true);
+  const [isLive, setIsLive] = useState(() => isRegularMarketHours());
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
   const { prices: pollPrices, lastSync, syncing, marketState, refresh } = useLivePrices();
@@ -85,9 +94,21 @@ export function Dashboard({ theme, onToggleTheme }: Props) {
     ? liveHoldings.filter((h) => h.accountId === selectedAccountId)
     : liveHoldings;
 
-  const displayValue = selectedAccountId
-    ? filteredHoldings.reduce((s, h) => s + h.marketValue, 0)
-    : totalLiveValue;
+  // Instrument view: aggregate across all accounts holding this instrument
+  const instrumentHoldings = liveHoldings.filter((h) => h.instrumentId === selectedInstrumentId);
+  const instrumentValue = Math.round(instrumentHoldings.reduce((s, h) => s + h.marketValue, 0) * 100) / 100;
+  const instrumentCost = instrumentHoldings.reduce((s, h) => s + h.quantity * h.avgCostBasis, 0);
+  const instrumentReturnPct = instrumentCost > 0
+    ? Math.round(((instrumentValue - instrumentCost) / instrumentCost) * 10000) / 100
+    : 0;
+
+  const displayValue = view === 'instruments'
+    ? instrumentValue
+    : selectedAccountId
+      ? filteredHoldings.reduce((s, h) => s + h.marketValue, 0)
+      : totalLiveValue;
+
+  const displayChangePct = view === 'instruments' ? instrumentReturnPct : liveDayChangePct;
 
   const displayLabel =
     view === 'history' ? 'History'
@@ -126,7 +147,7 @@ export function Dashboard({ theme, onToggleTheme }: Props) {
         <TopBar
           label={displayLabel}
           totalValue={displayValue}
-          dayChangePct={liveDayChangePct}
+          dayChangePct={displayChangePct}
           theme={theme}
           onToggleTheme={onToggleTheme}
           onRefresh={refresh}
