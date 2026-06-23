@@ -26,7 +26,7 @@ function useSyncLabel(lastSync: Date | null, syncing: boolean): string {
 
     function update() {
       const secs = Math.floor((Date.now() - lastSync!.getTime()) / 1000);
-      if (secs < 10) setLabel('Just synced');
+      if (secs < 3) setLabel('Syncing…');
       else if (secs < 60) setLabel(`Synced ${secs}s ago`);
       else setLabel(`Synced ${Math.floor(secs / 60)}m ago`);
     }
