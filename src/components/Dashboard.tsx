@@ -50,8 +50,9 @@ export function Dashboard({ theme, onToggleTheme }: Props) {
   const { prices: pollPrices, lastSync, syncing, marketState, refresh } = useLivePrices();
   const { prices: streamPrices, connected: streamConnected } = useLiveStream(isLive);
 
-  // When live, use stream prices; otherwise use polled prices
-  const livePrices = isLive ? streamPrices : pollPrices;
+  // Poll prices are always the warm baseline. Stream overrides per-symbol as ticks arrive.
+  // This prevents gaps (symbols not yet ticked by the stream) from falling back to mock GBM prices.
+  const livePrices = isLive ? { ...pollPrices, ...streamPrices } : pollPrices;
 
   const liveHoldings = useMemo(
     () => applyLivePrices(HOLDINGS, livePrices),
