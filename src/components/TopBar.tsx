@@ -1,3 +1,22 @@
+import { useState, useEffect } from 'react';
+
+function useNYTime() {
+  const fmt = () =>
+    new Date().toLocaleTimeString('en-US', {
+      timeZone: 'America/New_York',
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit',
+      hour12: false,
+    });
+  const [time, setTime] = useState(fmt);
+  useEffect(() => {
+    const id = setInterval(() => setTime(fmt()), 1000);
+    return () => clearInterval(id);
+  }, []);
+  return time;
+}
+
 interface Props {
   label: string;
   totalValue: number;
@@ -44,6 +63,7 @@ export function TopBar({ label, totalValue, dayChangePct, theme, onToggleTheme, 
   const arrow = isGain ? '▲' : '▼';
   const sign = isGain ? '+' : '';
 
+  const nyTime = useNYTime();
   const today = new Date().toLocaleDateString('en-GB', {
     day: 'numeric', month: 'short', year: 'numeric',
   });
@@ -60,7 +80,7 @@ export function TopBar({ label, totalValue, dayChangePct, theme, onToggleTheme, 
       </div>
 
       <div className="topbar__right">
-        <span className="topbar__sync-label">{today}</span>
+        <span className="topbar__sync-label">{today}<span className="topbar__ny-time"> · {nyTime} ET</span></span>
         <button
           className="topbar__refresh"
           onClick={onToggleTheme}

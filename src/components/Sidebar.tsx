@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import type { Account, HoldingRow, AppView } from '../types/portfolio';
 import type { MarketState } from '../hooks/useLivePrices';
 import { INSTRUMENTS, TRADES } from '../data/mock';
@@ -85,6 +85,61 @@ const PORTFOLIO_INSTRUMENTS = Object.keys(INSTRUMENTS).filter((id) =>
   TRADES.some((t) => t.instrumentId === id)
 );
 
+function LogoDropdown() {
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    function handleClick(e: MouseEvent) {
+      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
+    }
+    document.addEventListener('mousedown', handleClick);
+    return () => document.removeEventListener('mousedown', handleClick);
+  }, [open]);
+
+  return (
+    <div className="logo-dropdown" ref={ref}>
+      <button
+        className="sidebar__logo sidebar__logo--btn"
+        onClick={() => setOpen((v) => !v)}
+        aria-haspopup="true"
+        aria-expanded={open}
+      >
+        <div className="sidebar__mark" aria-hidden="true" />
+        <span className="sidebar__name">openmarket</span>
+        <svg
+          className={`logo-dropdown__caret${open ? ' logo-dropdown__caret--open' : ''}`}
+          width="10" height="10" viewBox="0 0 10 10" fill="none" aria-hidden="true"
+        >
+          <path d="M2 3.5L5 6.5L8 3.5" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+      </button>
+
+      <div
+        className="logo-dropdown__menu"
+        role="menu"
+        data-open={open ? 'true' : 'false'}
+        aria-hidden={!open}
+      >
+        <div className="logo-dropdown__user">
+          <svg width="28" height="28" viewBox="0 0 28 28" fill="none" aria-hidden="true" style={{ flexShrink: 0 }}>
+            <circle cx="14" cy="14" r="14" fill="var(--surface-hover)" />
+            <circle cx="14" cy="11" r="4" stroke="var(--ink-muted)" strokeWidth="1.3" />
+            <path d="M6 24c0-4.418 3.582-8 8-8s8 3.582 8 8" stroke="var(--ink-muted)" strokeWidth="1.3" strokeLinecap="round" />
+          </svg>
+          <span className="logo-dropdown__user-name">Demo User</span>
+        </div>
+
+        <div className="logo-dropdown__divider" />
+
+        <button className="logo-dropdown__item" role="menuitem">User Info</button>
+        <button className="logo-dropdown__item" role="menuitem">Settings</button>
+      </div>
+    </div>
+  );
+}
+
 export function Sidebar({
   accounts, holdings, selectedAccountId, onSelectAccount,
   totalValue, view, onSelectView, selectedInstrumentId, onSelectInstrument,
@@ -114,10 +169,7 @@ export function Sidebar({
         <div className="sidebar__backdrop" onClick={onClose} aria-hidden="true" />
       )}
       <aside className={`sidebar${isOpen ? ' sidebar--open' : ''}`}>
-      <div className="sidebar__logo">
-        <div className="sidebar__mark" aria-hidden="true" />
-        <span className="sidebar__name">openmarket</span>
-      </div>
+      <LogoDropdown />
 
       <nav className="sidebar__nav" aria-label="Portfolio navigation">
         {/* Top-level view nav */}
@@ -266,6 +318,7 @@ export function Sidebar({
           ))}
         </div>
       </footer>
+
     </aside>
     </>
   );

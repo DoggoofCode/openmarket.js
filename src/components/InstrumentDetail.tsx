@@ -5,6 +5,9 @@ import {
   ResponsiveContainer, ReferenceDot,
 } from 'recharts';
 import { INSTRUMENTS, TRADES, PRICE_HISTORIES, ACCOUNTS } from '../data/mock';
+import { MOCK_NEWS } from '../data/mockNews';
+import type { NewsItem } from '../data/mockNews';
+import { useInstrumentNews } from '../hooks/useInstrumentNews';
 
 // ─── Hooks ────────────────────────────────────────────────────────────────────
 
@@ -113,6 +116,27 @@ function fmtVol(v: number) {
   return v.toLocaleString('en-US');
 }
 
+function timeAgo(ms: number): string {
+  const secs = Math.max(0, Math.floor((Date.now() - ms) / 1000));
+  if (secs < 60)    return 'just now';
+  if (secs < 3600)  return `${Math.floor(secs / 60)}m ago`;
+  if (secs < 86400) return `${Math.floor(secs / 3600)}h ago`;
+  return `${Math.floor(secs / 86400)}d ago`;
+}
+
+function NewsRow({ item }: { item: NewsItem }) {
+  return (
+    <a className="news-item" href={item.link} target="_blank" rel="noopener noreferrer">
+      <div className="news-item__content">
+        <span className="news-item__publisher">{item.publisher}</span>
+        <span className="news-item__headline">{item.title}</span>
+        {item.summary && <span className="news-item__summary">{item.summary}</span>}
+      </div>
+      <span className="news-item__time">{timeAgo(item.publishedAt)}</span>
+    </a>
+  );
+}
+
 function fmtYAxis(v: number) {
   if (v >= 1000) return `$${(v / 1000).toFixed(0)}k`;
   return `$${v}`;
@@ -190,6 +214,7 @@ export function InstrumentDetail({ instrumentId }: Props) {
 
   const { data, loading, fromCache } = useInstrumentHistory(instrumentId);
   const quote = useQuote(instr?.symbol ?? instrumentId, isFCN);
+  const { news: liveNews, loading: newsLoading } = useInstrumentNews(instr?.symbol, isFCN);
 
   const instrTrades = TRADES
     .filter((t) => t.instrumentId === instrumentId)
@@ -492,6 +517,50 @@ export function InstrumentDetail({ instrumentId }: Props) {
           </tbody>
         </table>
       </div>
+
+      {/* Newsroom — live data with mock fallback for FCN or fetch failure */}
+      {!isFCN && (() => {
+        const news = liveNews.length > 0 ? liveNews : (MOCK_NEWS[instrumentId] ?? []);
+        if (newsLoading) {
+          return (
+            <div className="instr-news">
+              <div className="news-section-header">Newsroom</div>
+              <div className="news-list">
+                {[0, 1, 2].map((i) => (
+                  <div key={i} className="news-item news-item--skeleton">
+                    <div className="news-item__content">
+                      <span className="skeleton skeleton--pub" />
+                      <span className="skeleton skeleton--title" />
+                      <span className="skeleton skeleton--title skeleton--short" />
+                      <span className="skeleton skeleton--body" />
+                      <span className="skeleton skeleton--body skeleton--short" />
+                    </div>
+                    <span className="skeleton skeleton--time" />
+                  </div>
+                ))}
+              </div>
+            </div>
+          );
+        }
+        if (news.length === 0) return null;
+        return (
+          <div className="instr-news">
+            <div className="news-section-header">Newsroom</div>
+            <div className="news-list">
+              {news.map((item) => <NewsRow key={item.id} item={item} />)}
+            </div>
+            <p className="news-caught-up">
+              <a
+                href={`https://finance.yahoo.com/quote/${encodeURIComponent(instr?.symbol ?? '')}/news/`}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                More {instr?.symbol} news
+              </a>
+            </p>
+          </div>
+        );
+      })()}
     </div>
   );
 }

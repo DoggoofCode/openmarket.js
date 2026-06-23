@@ -1,3 +1,4 @@
+import 'dotenv/config';
 import express from 'express';
 import cors from 'cors';
 import { createRequire } from 'module';
@@ -22,7 +23,7 @@ const root = await protobuf.load(protoPath);
 const PricingData = root.lookupType('PricingData');
 
 // ─── Live stream state ────────────────────────────────────────────────────────
-const SYMBOLS = ['AAPL', 'TSLA', 'NVDA', 'VOO', 'URTH'];
+const SYMBOLS = ['AAPL', 'TSLA', 'NVDA', 'VOO', 'URTH', 'SNX'];
 const SSE_CLIENTS = new Set();        // active browser EventSource connections
 const lastTicks = new Map();          // symbol → most recent tick (replayed on connect)
 let yahooWs = null;                   // single upstream Yahoo WS
@@ -229,6 +230,66 @@ app.get('/api/quote/:symbol', async (req, res) => {
   try {
     const result = await yf.quote(symbol);
     res.json(result);
+  } catch (e) {
+    res.status(500).json({ error: e.message });
+  }
+});
+
+// ─── News API (newsapi.org) ───────────────────────────────────────────────────
+const NEWS_API_KEY = process.env.NEWS_API_KEY ?? '';
+const newsCache = new Map(); // symbol → { ts, articles }
+const NEWS_CACHE_TTL = 5 * 60 * 1000; // 5 minutes
+
+app.get('/api/news/:symbol', async (req, res) => {
+  const { symbol } = req.params;
+
+  if (!NEWS_API_KEY) {
+    return res.status(503).json({ error: 'NEWS_API_KEY not configured' });
+  }
+
+  const cached = newsCache.get(symbol);
+  if (cached && Date.now() - cached.ts < NEWS_CACHE_TTL) {
+    return res.json(cached.articles);
+  }
+
+  try {
+    const url = new URL('https://newsapi.org/v2/everything');
+    url.searchParams.set('q', symbol);
+    url.searchParams.set('sortBy', 'publishedAt');
+    url.searchParams.set('pageSize', '30');
+    url.searchParams.set('apiKey', NEWS_API_KEY);
+
+    const r = await fetch(url.toString());
+    const data = await r.json();
+
+    if (data.status !== 'ok') {
+      throw new Error(data.message ?? 'newsapi error');
+    }
+
+    // Priority: Yahoo sources first → other English → non-English
+    const isYahoo = (item) => item.source?.name?.toLowerCase().includes('yahoo');
+    const isEnglish = (item) => {
+      const text = (item.title ?? '') + (item.description ?? '');
+      const nonAscii = (text.match(/[^\x00-\x7F]/g) ?? []).length;
+      return nonAscii / Math.max(text.length, 1) < 0.1;
+    };
+    const priority = (item) => isEnglish(item) ? 0 : isYahoo(item) ? 1 : 2;
+
+    const articles = (data.articles ?? [])
+      .sort((a, b) => priority(a) - priority(b))
+      .slice(0, 8)
+      .map((item, i) => ({
+        id: `${symbol}-${i}-${Date.now()}`,
+        title: item.title ?? '',
+        publisher: item.source?.name ?? '',
+        publishedAt: item.publishedAt ? new Date(item.publishedAt).getTime() : Date.now(),
+        link: item.url ?? '',
+        summary: item.description ?? undefined,
+        thumbnail: item.urlToImage ?? null,
+      }));
+
+    newsCache.set(symbol, { ts: Date.now(), articles });
+    res.json(articles);
   } catch (e) {
     res.status(500).json({ error: e.message });
   }
