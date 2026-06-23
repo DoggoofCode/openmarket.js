@@ -24,6 +24,7 @@ const PricingData = root.lookupType('PricingData');
 // ─── Live stream state ────────────────────────────────────────────────────────
 const SYMBOLS = ['AAPL', 'TSLA', 'NVDA', 'VOO', 'URTH'];
 const SSE_CLIENTS = new Set();        // active browser EventSource connections
+const lastTicks = new Map();          // symbol → most recent tick (replayed on connect)
 let yahooWs = null;                   // single upstream Yahoo WS
 let cookieJar = new CookieJar();
 let reconnectTimer = null;
@@ -54,6 +55,7 @@ function cookieStringForYahoo() {
 }
 
 function broadcastTick(tick) {
+  lastTicks.set(tick.id, tick);
   const data = `data: ${JSON.stringify(tick)}\n\n`;
   for (const client of SSE_CLIENTS) {
     try { client.write(data); } catch { SSE_CLIENTS.delete(client); }
@@ -150,11 +152,15 @@ app.get('/api/live', (req, res) => {
   res.setHeader('X-Accel-Buffering', 'no');
   res.flushHeaders();
 
-  // Send a comment ping immediately so the browser knows it's alive
   res.write(': connected\n\n');
 
+  // Replay last known tick for each symbol so the client has values immediately
+  for (const tick of lastTicks.values()) {
+    res.write(`data: ${JSON.stringify(tick)}\n\n`);
+  }
+
   SSE_CLIENTS.add(res);
-  console.log(`[stream] SSE client connected (${SSE_CLIENTS.size} total)`);
+  console.log(`[stream] SSE client connected (${SSE_CLIENTS.size} total, ${lastTicks.size} cached ticks replayed)`);
 
   // Spin up the Yahoo WS if no one else has yet
   connectYahooStream();
@@ -192,6 +198,9 @@ app.get('/api/stream-status', (_req, res) => {
     reconnectPending: !!reconnectTimer,
     sseClients: SSE_CLIENTS.size,
     symbols: SYMBOLS,
+    cachedTicks: Object.fromEntries(
+      [...lastTicks.entries()].map(([id, t]) => [id, t.price])
+    ),
   });
 });
 
