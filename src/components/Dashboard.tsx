@@ -47,7 +47,7 @@ export function Dashboard({ theme, onToggleTheme }: Props) {
   const [timeRange, setTimeRange] = useState<TimeRange>('All');
   const [isLive, setIsLive] = useState(false);
 
-  const { prices: pollPrices, lastSync, syncing, refresh } = useLivePrices();
+  const { prices: pollPrices, lastSync, syncing, marketState, refresh } = useLivePrices();
   const { prices: streamPrices, connected: streamConnected } = useLiveStream(isLive);
 
   // When live, use stream prices; otherwise use polled prices
@@ -109,6 +109,7 @@ export function Dashboard({ theme, onToggleTheme }: Props) {
         syncing={syncing}
         isLive={isLive}
         streamConnected={streamConnected}
+        marketState={marketState}
       />
       <main className="main">
         <TopBar

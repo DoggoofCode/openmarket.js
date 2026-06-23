@@ -247,6 +247,13 @@ body {
   font-style: italic;
 }
 
+.sidebar__session-note {
+  font-size: 0.625rem;
+  font-weight: 400;
+  color: oklch(0.65 0.17 142 / 0.7);
+  letter-spacing: 0;
+}
+
 .sidebar__live-dot {
   width: 6px;
   height: 6px;
