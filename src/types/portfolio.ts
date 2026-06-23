@@ -3,7 +3,7 @@ export type AccountType = 'brokerage' | 'isa' | 'pension';
 export type TradeType = 'buy' | 'sell';
 export type TimeRange = '1M' | '3M' | '6M' | '1Y' | 'All';
 export type AppView = 'overview' | 'history' | 'instruments';
-export type SortKey = 'symbol' | 'name' | 'type' | 'dayChange' | 'totalReturn' | 'marketValue';
+export type SortKey = 'symbol' | 'name' | 'type' | 'dayChange' | 'totalReturn' | 'pnl' | 'marketValue';
 export type SortDir = 'asc' | 'desc';
 
 export interface Instrument {

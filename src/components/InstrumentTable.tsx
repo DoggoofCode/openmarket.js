@@ -57,6 +57,16 @@ function fmtPct(v: number): string {
   return `${sign}${v.toFixed(2)}%`;
 }
 
+function fmtPnl(h: HoldingRow): string {
+  const pnl = h.marketValue - h.quantity * h.avgCostBasis;
+  const fmt = h.currency === 'EUR' ? fmtEUR : fmtUSD;
+  return (pnl >= 0 ? '+' : '') + fmt.format(pnl);
+}
+
+function pnlValue(h: HoldingRow): number {
+  return h.marketValue - h.quantity * h.avgCostBasis;
+}
+
 const TYPE_LABEL: Record<string, string> = {
   stock: 'STK',
   etf: 'ETF',
@@ -139,6 +149,9 @@ function HoldingTableRow({ holding: h, priceTip, onClick }: HoldingRowProps) {
       </td>
       <ChangeCell value={h.dayChangePct} />
       <ChangeCell value={h.totalReturnPct} />
+      <td className={`right num ${pnlValue(h) >= 0 ? 'gain' : 'loss'}`}>
+        {fmtPnl(h)}
+      </td>
       <td className="right num" style={{ fontWeight: 500 }}>{fmtValue(h)}</td>
     </tr>
   );
@@ -164,6 +177,7 @@ export function InstrumentTable({ holdings, accounts, groupByAccount, priceSourc
       case 'type':        return m * a.type.localeCompare(b.type);
       case 'dayChange':   return m * (a.dayChangePct - b.dayChangePct);
       case 'totalReturn': return m * (a.totalReturnPct - b.totalReturnPct);
+      case 'pnl':         return m * (pnlValue(a) - pnlValue(b));
       case 'marketValue': return m * (a.marketValue - b.marketValue);
       default:            return 0;
     }
@@ -213,6 +227,7 @@ export function InstrumentTable({ holdings, accounts, groupByAccount, priceSourc
             <th scope="col" className="right">Price</th>
             <SortableHeader label="Day Δ"   sortKey="dayChange"   {...headerProps} align="right" />
             <SortableHeader label="Return"  sortKey="totalReturn" {...headerProps} align="right" />
+            <SortableHeader label="P&amp;L"      sortKey="pnl"         {...headerProps} align="right" />
             <SortableHeader label="Value"   sortKey="marketValue" {...headerProps} align="right" />
           </tr>
         </thead>
@@ -223,7 +238,7 @@ export function InstrumentTable({ holdings, accounts, groupByAccount, priceSourc
                 if (rows.length === 0) return [];
                 return [
                   <tr key={`group-${acct.id}`} className="group-header">
-                    <td colSpan={8}>{acct.name} · {acct.institution}</td>
+                    <td colSpan={9}>{acct.name} · {acct.institution}</td>
                   </tr>,
                   ...rows.map((h) => (
                     <HoldingTableRow key={`${h.instrumentId}-${h.accountId}`} holding={h} priceTip={buildPriceTip(h, priceSource)} onClick={() => onNavigateToInstrument(h.instrumentId)} />
