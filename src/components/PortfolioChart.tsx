@@ -85,7 +85,7 @@ function ChartTooltip({ active, payload, label, markers }: TooltipContentProps) 
   const value = payload[0]?.value as number | undefined;
   if (value === undefined) return null;
 
-  const tradesOnDay = markers.filter((m) => m.ts === ts);
+  const tradesOnDay = markers.filter((m) => m.ts === Number(label));
 
   return (
     <div className="chart-tooltip" role="tooltip">
@@ -208,8 +208,7 @@ export function PortfolioChart({ timeRange, onRangeChange, selectedAccountId }: 
                     const { cx = 0, cy = 0 } = shapeProps as { cx?: number; cy?: number };
                     const hw = size * 0.75;
                     return marker.type === 'buy' ? (
-                      <g opacity={opacity}>
-                        <circle cx={cx} cy={cy} r={12} fill="transparent" />
+                      <g opacity={opacity} pointerEvents="none">
                         <polygon
                           points={`${cx},${cy - size} ${cx + hw},${cy + size * 0.5} ${cx - hw},${cy + size * 0.5}`}
                           fill="var(--chart-buy)"
@@ -218,8 +217,7 @@ export function PortfolioChart({ timeRange, onRangeChange, selectedAccountId }: 
                         />
                       </g>
                     ) : (
-                      <g opacity={opacity}>
-                        <circle cx={cx} cy={cy} r={12} fill="transparent" />
+                      <g opacity={opacity} pointerEvents="none">
                         <polygon
                           points={`${cx},${cy + size} ${cx + hw},${cy - size * 0.5} ${cx - hw},${cy - size * 0.5}`}
                           fill="var(--chart-sell)"
