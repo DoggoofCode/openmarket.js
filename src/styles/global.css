@@ -284,20 +284,8 @@ body {
 
 .topbar__left {
   display: flex;
-  align-items: center;
+  align-items: baseline;
   gap: var(--s4);
-}
-
-.topbar__value-group {
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
-}
-
-.topbar__pnl-line {
-  font-size: 0.6875rem;
-  font-weight: 400;
-  letter-spacing: -0.01em;
 }
 
 .topbar__label {

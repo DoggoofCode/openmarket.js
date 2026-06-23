@@ -2,7 +2,6 @@ interface Props {
   label: string;
   totalValue: number;
   dayChangePct: number;
-  pnl?: number | null;
   theme: 'dark' | 'light';
   onToggleTheme: () => void;
   onRefresh: () => void;
@@ -19,7 +18,6 @@ const fmtValue = (v: number) =>
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   }).format(v);
-
 
 function SunIcon() {
   return (
@@ -40,7 +38,7 @@ function MoonIcon() {
   );
 }
 
-export function TopBar({ label, totalValue, dayChangePct, pnl, theme, onToggleTheme, onRefresh, syncing, isLive, onToggleLive, onMenuOpen }: Props) {
+export function TopBar({ label, totalValue, dayChangePct, theme, onToggleTheme, onRefresh, syncing, isLive, onToggleLive, onMenuOpen }: Props) {
   const isGain = dayChangePct >= 0;
   const changeClass = isGain ? 'gain' : 'loss';
   const arrow = isGain ? '▲' : '▼';
@@ -54,22 +52,11 @@ export function TopBar({ label, totalValue, dayChangePct, pnl, theme, onToggleTh
     <header className="topbar" role="banner">
       <div className="topbar__left">
         <span className="topbar__label">{label}</span>
-        {pnl != null ? (
-          <div className="topbar__value-group">
-            <span className="topbar__value num">{fmtValue(totalValue)}</span>
-            <span className={`topbar__pnl-line num ${pnl >= 0 ? 'gain' : 'loss'}`}>
-              {pnl >= 0 ? '▲' : '▼'} {fmtValue(Math.abs(pnl))} / {Math.abs(dayChangePct).toFixed(2)}% total return
-            </span>
-          </div>
-        ) : (
-          <>
-            <span className="topbar__value num">{fmtValue(totalValue)}</span>
-            <span className={`topbar__change num ${changeClass}`}>
-              <span className="change-arrow" aria-hidden="true">{arrow}</span>
-              <span>{sign}{dayChangePct.toFixed(2)}%</span>
-            </span>
-          </>
-        )}
+        <span className="topbar__value num">{fmtValue(totalValue)}</span>
+        <span className={`topbar__change num ${changeClass}`}>
+          <span className="change-arrow" aria-hidden="true">{arrow}</span>
+          <span>{sign}{dayChangePct.toFixed(2)}%</span>
+        </span>
       </div>
 
       <div className="topbar__right">

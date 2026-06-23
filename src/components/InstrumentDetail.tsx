@@ -253,7 +253,11 @@ export function InstrumentDetail({ instrumentId }: Props) {
               : fmtPrice(currentPrice, currency)}
           </div>
           <div className={`instr-return num ${totalReturn >= 0 ? 'gain' : 'loss'}`}>
-            {totalReturn >= 0 ? '▲' : '▼'} {Math.abs(totalReturn).toFixed(2)}% total return
+            {(() => {
+              const pnl = marketValue - totalQty * avgCost;
+              const arrow = totalReturn >= 0 ? '▲' : '▼';
+              return `${arrow} ${fmtPrice(Math.abs(pnl), currency)} / ${Math.abs(totalReturn).toFixed(2)}% total return`;
+            })()}
           </div>
           {fromCache && !isFCN && (
             <div className="instr-data-note faint">simulated data · API unavailable</div>
