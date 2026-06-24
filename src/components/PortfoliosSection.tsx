@@ -82,7 +82,8 @@ export function PortfoliosSection({ portfolios, holdings, onOpenManager }: Props
                     color={pf.color}
                     size={1.2}
                     items={paperItems}
-                    onToggle={open => setActiveId(open ? pf.id : null)}
+                    isOpen={activeId === pf.id}
+                    onToggle={isOpen => setActiveId(isOpen ? pf.id : null)}
                   />
                 </div>
                 <div className="pf-card__label">

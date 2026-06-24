@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import './Folder.css';
 
 const darkenColor = (hex: string, percent: number): string => {
@@ -17,21 +17,29 @@ interface FolderProps {
   items?:    React.ReactNode[];
   className?: string;
   onToggle?: (isOpen: boolean) => void;
+  isOpen?:   boolean;
 }
 
 export default function Folder({
-  color = '#5227FF', size = 1, items = [], className = '', onToggle,
+  color = '#5227FF', size = 1, items = [], className = '', onToggle, isOpen: controlledOpen,
 }: FolderProps) {
   const maxItems = 3;
   const papers = items.slice(0, maxItems);
 
-  const [open, setOpen] = useState(false);
+  const isControlled = controlledOpen !== undefined;
+  const [internalOpen, setInternalOpen] = useState(false);
+  const open = isControlled ? controlledOpen : internalOpen;
+
   const [offsets, setOffsets] = useState(Array.from({ length: maxItems }, () => ({ x: 0, y: 0 })));
+
+  // Reset magnet offsets whenever the folder closes (controlled or not)
+  useEffect(() => {
+    if (!open) setOffsets(Array.from({ length: maxItems }, () => ({ x: 0, y: 0 })));
+  }, [open]);
 
   const handleClick = () => {
     const next = !open;
-    setOpen(next);
-    if (!next) setOffsets(Array.from({ length: maxItems }, () => ({ x: 0, y: 0 })));
+    if (!isControlled) setInternalOpen(next);
     onToggle?.(next);
   };
 
