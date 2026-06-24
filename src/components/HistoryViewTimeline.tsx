@@ -209,7 +209,7 @@ function TradeCard({
           <span className="htl-card__sym">{trade.instr?.symbol ?? trade.instrumentId}</span>
         </div>
         <span className={`htl-card__verb htl-card__verb--${trade.type}`}>
-          {isBuy ? '▲ Bought' : '▼ Sold'}
+          {isBuy ? '▲ Buy' : '▼ Sell'}
         </span>
       </div>
       <span className="htl-card__name">{trade.instr?.name ?? '—'}</span>
