@@ -91,10 +91,7 @@ export const INSTRUMENTS: Record<string, Instrument> = {
     id: 'SNX', symbol: 'SNX', name: 'TD SYNNEX Corp.',
     type: 'stock', currency: 'USD', exchange: 'NYSE',
   },
-  FCNS: {
-    id: 'FCNS', symbol: 'FCNS', name: 'FCNS',
-    type: 'stock', currency: 'USD', exchange: 'NASDAQ',
-  },
+
 };
 
 // ─── Accounts ──────────────────────────────────────────────────────────────
@@ -119,7 +116,6 @@ export const TRADES: TradeEvent[] = [
   { id: 't11', date: '2024-03-20', instrumentId: 'DEB25',  accountId: 'ibkr',     type: 'buy',  quantity: 300, price: 99.00  },
   { id: 't12', date: '2025-07-10', instrumentId: 'NVDA',   accountId: 'fidelity', type: 'buy',  quantity: 5,   price: 164.10 },
   { id: 't13', date: '2025-07-10', instrumentId: 'SNX',    accountId: 'fidelity', type: 'buy',  quantity: 30,  price: 142.38 },
-  { id: 't14', date: '2024-01-15', instrumentId: 'FCNS',   accountId: 'fidelity', type: 'buy',  quantity: 100, price: 10.00  },
 ];
 
 // ─── Price histories (GBM simulation — chart only; live API overrides current prices) ──
@@ -135,7 +131,6 @@ export const PRICE_HISTORIES: Record<string, Map<string, number>> = {
   UST425: generatePrices('2023-09-15', TODAY,   97.80, 0.003, 0.04, 606),
   DEB25:  generatePrices('2024-03-20', TODAY,   99.00, 0.002, 0.05, 707),
   SNX:    generatePrices('2025-07-10', TODAY,  142.38, 0.08,  0.25, 808),
-  FCNS:   generatePrices('2024-01-15', TODAY,   10.00, 0.10,  0.30, 909),
 };
 
 // ─── Portfolio value history ───────────────────────────────────────────────
