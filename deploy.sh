@@ -2,10 +2,9 @@
 set -euo pipefail
 
 # ─── Config ───────────────────────────────────────────────────────────────────
-SERVER_USER="ubuntu"
-SERVER_HOST="your-server-ip"
+SERVER="webserver"
 SERVER_PATH="/srv/openmarket"
-DOMAIN="demo.example.com"
+DOMAIN="demo.vedjaggi.com"
 PM2_APP="openmarket-api"
 # ──────────────────────────────────────────────────────────────────────────────
 
@@ -25,23 +24,23 @@ npm run build
 ok "Build complete (dist/)"
 
 # ─── 2. Sync dist to server ───────────────────────────────────────────────────
-step "Syncing dist/ to ${SERVER_USER}@${SERVER_HOST}:${SERVER_PATH}/dist"
-rsync -az --delete dist/ "${SERVER_USER}@${SERVER_HOST}:${SERVER_PATH}/dist/"
+step "Syncing dist/ to ${SERVER}:${SERVER_PATH}/dist"
+rsync -az --delete dist/ "${SERVER}:${SERVER_PATH}/dist/"
 ok "dist/ synced"
 
 # ─── 3. Sync API server files ─────────────────────────────────────────────────
 step "Syncing API server files"
 rsync -az \
   api/ \
-  "${SERVER_USER}@${SERVER_HOST}:${SERVER_PATH}/api/"
+  "${SERVER}:${SERVER_PATH}/api/"
 rsync -az \
   package.json package-lock.json \
-  "${SERVER_USER}@${SERVER_HOST}:${SERVER_PATH}/"
+  "${SERVER}:${SERVER_PATH}/"
 ok "API files synced"
 
 # ─── 4. Install deps and restart PM2 on server ────────────────────────────────
 step "Installing dependencies and restarting API server"
-ssh "${SERVER_USER}@${SERVER_HOST}" bash << EOF
+ssh "${SERVER}" bash << EOF
   set -e
   cd ${SERVER_PATH}
   npm install --omit=dev --silent
@@ -79,5 +78,12 @@ if [ "$API_STATUS" = "200" ]; then
 else
   warn "API (/api/quote/AAPL) → ${API_STATUS} (expected 200)"
 fi
+
+curl -X POST "https://api.cloudflare.com/client/v4/zones/30e679b0823aa7050b6406147731ffa1/purge_cache" \
+  -H "Authorization: Bearer ${CLOUDFLARE_API_TOKEN}" \
+  -H "Content-Type: application/json" \
+  --data '{"purge_everything":true}'
+
+ok "All Caches Purged"
 
 echo -e "\n${GREEN}Deploy complete → https://${DOMAIN}${RESET}\n"

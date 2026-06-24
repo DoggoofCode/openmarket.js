@@ -18,6 +18,7 @@
     "protobufjs": "^8.6.4",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
+    "react-router-dom": "^7.18.0",
     "recharts": "^2.13.3",
     "tough-cookie": "^6.0.1",
     "ws": "^8.21.0",

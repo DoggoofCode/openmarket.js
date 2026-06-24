@@ -17,6 +17,7 @@
   /* Brand */
   --primary:         oklch(0.720 0.092 110);
   --primary-dim:     oklch(0.560 0.065 110);
+  --primary-subtle:  oklch(0.720 0.092 110 / 0.14);
 
   /* Semantic — direction only, never decoration */
   --gain:            oklch(0.620 0.140 155);
@@ -74,6 +75,7 @@
   /* Brand — darker olive for contrast on white */
   --primary:         oklch(0.430 0.085 110);
   --primary-dim:     oklch(0.560 0.060 110);
+  --primary-subtle:  oklch(0.430 0.085 110 / 0.12);
 
   /* Semantic */
   --gain:            oklch(0.340 0.135 155);

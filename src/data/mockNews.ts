@@ -5,6 +5,7 @@ export interface NewsItem {
   publishedAt: number; // unix ms
   link: string;
   summary?: string;
+  dataSource?: 'mock' | 'finnhub' | 'newsapi';
 }
 
 const h = (n: number) => Date.now() - n * 60 * 60 * 1000;

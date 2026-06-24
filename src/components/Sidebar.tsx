@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import type { Account, HoldingRow, AppView } from '../types/portfolio';
 import type { MarketState } from '../hooks/useLivePrices';
 import { INSTRUMENTS, TRADES } from '../data/mock';
@@ -11,11 +11,14 @@ interface Props {
   totalValue: number;
   view: AppView;
   onSelectView: (v: AppView) => void;
+  onOpenHistory: () => void;
   selectedInstrumentId: string | null;
   onSelectInstrument: (id: string) => void;
   lastSync: Date | null;
   syncing: boolean;
   isLive: boolean;
+  onToggleLive: () => void;
+  onRefresh: () => void;
   streamConnected: boolean;
   marketState: MarketState;
   isOpen: boolean;
@@ -63,6 +66,7 @@ function OverviewIcon() {
   );
 }
 
+
 function HistoryIcon() {
   return (
     <svg width="13" height="13" viewBox="0 0 13 13" fill="none" aria-hidden="true">
@@ -85,65 +89,109 @@ const PORTFOLIO_INSTRUMENTS = Object.keys(INSTRUMENTS).filter((id) =>
   TRADES.some((t) => t.instrumentId === id)
 );
 
-function LogoDropdown() {
-  const [open, setOpen] = useState(false);
-  const ref = useRef<HTMLDivElement>(null);
+function Logo() {
+  return (
+    <div className="sidebar__logo">
+      <div className="sidebar__mark" aria-hidden="true" />
+      <span className="sidebar__name">openmarket</span>
+    </div>
+  );
+}
 
-  useEffect(() => {
-    if (!open) return;
-    function handleClick(e: MouseEvent) {
-      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
-    }
-    document.addEventListener('mousedown', handleClick);
-    return () => document.removeEventListener('mousedown', handleClick);
-  }, [open]);
+interface InstrumentsNavProps {
+  holdings: HoldingRow[];
+  selectedInstrumentId: string | null;
+  onSelectInstrument: (id: string) => void;
+}
+
+function InstrumentsNav({ holdings, selectedInstrumentId, onSelectInstrument }: InstrumentsNavProps) {
+  const [query, setQuery] = useState('');
+
+  const filtered = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    if (!q) return PORTFOLIO_INSTRUMENTS;
+    return PORTFOLIO_INSTRUMENTS.filter((id) => {
+      const instr = INSTRUMENTS[id];
+      return (
+        instr?.symbol.toLowerCase().includes(q) ||
+        instr?.name.toLowerCase().includes(q)
+      );
+    });
+  }, [query]);
 
   return (
-    <div className="logo-dropdown" ref={ref}>
-      <button
-        className="sidebar__logo sidebar__logo--btn"
-        onClick={() => setOpen((v) => !v)}
-        aria-haspopup="true"
-        aria-expanded={open}
-      >
-        <div className="sidebar__mark" aria-hidden="true" />
-        <span className="sidebar__name">openmarket</span>
-        <svg
-          className={`logo-dropdown__caret${open ? ' logo-dropdown__caret--open' : ''}`}
-          width="10" height="10" viewBox="0 0 10 10" fill="none" aria-hidden="true"
-        >
-          <path d="M2 3.5L5 6.5L8 3.5" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" />
+    <>
+      <div className="sidebar__section-label">Instruments</div>
+
+      <div className="sidebar__instr-search-wrap">
+        <svg className="sidebar__instr-search-icon" width="11" height="11" viewBox="0 0 11 11" fill="none" aria-hidden="true">
+          <circle cx="4.5" cy="4.5" r="3.5" stroke="currentColor" strokeWidth="1.2"/>
+          <path d="M7.5 7.5L10 10" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round"/>
         </svg>
-      </button>
-
-      <div
-        className="logo-dropdown__menu"
-        role="menu"
-        data-open={open ? 'true' : 'false'}
-        aria-hidden={!open}
-      >
-        <div className="logo-dropdown__user">
-          <svg width="28" height="28" viewBox="0 0 28 28" fill="none" aria-hidden="true" style={{ flexShrink: 0 }}>
-            <circle cx="14" cy="14" r="14" fill="var(--surface-hover)" />
-            <circle cx="14" cy="11" r="4" stroke="var(--ink-muted)" strokeWidth="1.3" />
-            <path d="M6 24c0-4.418 3.582-8 8-8s8 3.582 8 8" stroke="var(--ink-muted)" strokeWidth="1.3" strokeLinecap="round" />
-          </svg>
-          <span className="logo-dropdown__user-name">Demo User</span>
-        </div>
-
-        <div className="logo-dropdown__divider" />
-
-        <button className="logo-dropdown__item" role="menuitem">User Info</button>
-        <button className="logo-dropdown__item" role="menuitem">Settings</button>
+        <input
+          className="sidebar__instr-search"
+          type="search"
+          placeholder="Search…"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          aria-label="Search instruments"
+        />
+        {query && (
+          <button
+            className="sidebar__instr-search-clear"
+            onClick={() => setQuery('')}
+            aria-label="Clear"
+            tabIndex={-1}
+          >
+            <svg width="9" height="9" viewBox="0 0 9 9" fill="none" aria-hidden="true">
+              <path d="M1 1L8 8M8 1L1 8" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round"/>
+            </svg>
+          </button>
+        )}
       </div>
-    </div>
+
+      {filtered.length === 0 && (
+        <div className="sidebar__instr-empty faint">No match</div>
+      )}
+
+      {filtered.map((id) => {
+        const instr = INSTRUMENTS[id];
+        const holding = holdings.find((h) => h.instrumentId === id);
+        const isSelected = selectedInstrumentId === id;
+        const badgeClass = instr?.type === 'stock' ? 'type-badge--stock'
+          : instr?.type === 'etf' ? 'type-badge--etf'
+          : 'type-badge--fixed-coupon';
+        const badgeLabel = instr?.type === 'stock' ? 'STK'
+          : instr?.type === 'etf' ? 'ETF' : 'FCN';
+        return (
+          <button
+            key={id}
+            className={`sidebar__instr-item ${isSelected ? 'sidebar__instr-item--active' : ''}`}
+            onClick={() => onSelectInstrument(id)}
+          >
+            <div className="sidebar__instr-top">
+              <span className="sidebar__instr-symbol">{instr?.symbol}</span>
+              <span className={`type-badge ${badgeClass}`} style={{ fontSize: '0.5625rem', padding: '1px 4px' }}>
+                {badgeLabel}
+              </span>
+            </div>
+            <div className="sidebar__instr-bottom">
+              <span className="sidebar__instr-name faint">{instr?.name}</span>
+              {holding && (
+                <span className="sidebar__sub-value">{fmtCompact(holding.marketValue)}</span>
+              )}
+            </div>
+          </button>
+        );
+      })}
+    </>
   );
 }
 
 export function Sidebar({
   accounts, holdings, selectedAccountId, onSelectAccount,
-  totalValue, view, onSelectView, selectedInstrumentId, onSelectInstrument,
-  lastSync, syncing, isLive, streamConnected, marketState, isOpen, onClose,
+  totalValue, view, onSelectView, onOpenHistory, selectedInstrumentId, onSelectInstrument,
+  lastSync, syncing, isLive, onToggleLive, onRefresh, streamConnected, marketState, isOpen, onClose,
 }: Props) {
   const [openAccounts, setOpenAccounts] = useState<Set<string>>(new Set());
   const syncLabel = useSyncLabel(lastSync, syncing);
@@ -169,157 +217,184 @@ export function Sidebar({
         <div className="sidebar__backdrop" onClick={onClose} aria-hidden="true" />
       )}
       <aside className={`sidebar${isOpen ? ' sidebar--open' : ''}`}>
-      <LogoDropdown />
+        <Logo />
 
-      <nav className="sidebar__nav" aria-label="Portfolio navigation">
-        {/* Top-level view nav */}
-        <div className="sidebar__view-nav">
-          {([
-            ['overview', 'Overview', OverviewIcon],
-            ['history', 'History', HistoryIcon],
-            ['instruments', 'Instruments', InstrumentsIcon],
-          ] as const).map(([v, label, Icon]) => (
-            <button
-              key={v}
-              className={`sidebar__view-btn ${view === v ? 'sidebar__view-btn--active' : ''}`}
-              onClick={() => onSelectView(v)}
-              aria-current={view === v ? 'page' : undefined}
-            >
-              <Icon />
-              {label}
-            </button>
-          ))}
-        </div>
+        <nav className="sidebar__nav" aria-label="Portfolio navigation">
+          {/* Top-level view nav */}
+          <div className="sidebar__view-nav">
+            {([
+              ['overview', 'Overview', OverviewIcon],
+              ['history', 'History', HistoryIcon],
+              ['instruments', 'Instruments', InstrumentsIcon],
+            ] as const).map(([v, label, Icon]) => (
+              <button
+                key={v}
+                className={`sidebar__view-btn ${view === v ? 'sidebar__view-btn--active' : ''}`}
+                onClick={() => onSelectView(v)}
+                aria-current={view === v ? 'page' : undefined}
+              >
+                <Icon />
+                {label}
+              </button>
+            ))}
+          </div>
 
-        {/* Overview context: accounts */}
-        {view === 'overview' && (
-          <>
-            <button
-              className={`sidebar__item ${!selectedAccountId ? 'sidebar__item--active' : ''}`}
-              onClick={() => onSelectAccount(null)}
-            >
-              <span className="sidebar__dot" aria-hidden="true" />
-              All accounts
-            </button>
+          {/* Overview context: accounts */}
+          {view === 'overview' && (
+            <>
+              <button
+                className={`sidebar__item ${!selectedAccountId ? 'sidebar__item--active' : ''}`}
+                onClick={() => onSelectAccount(null)}
+              >
+                <span className="sidebar__dot" aria-hidden="true" />
+                All accounts
+              </button>
 
-            <div className="sidebar__section-label">Accounts</div>
+              <div className="sidebar__section-label">Accounts</div>
 
-            {accounts.map((acct) => {
-              const isOpen = openAccounts.has(acct.id);
-              const isSelected = selectedAccountId === acct.id;
-              const acctHoldings = holdingsByAccount(acct.id);
-              return (
-                <div key={acct.id}>
-                  <button
-                    className={`sidebar__item ${isSelected ? 'sidebar__item--active' : ''}`}
-                    onClick={() => {
-                      onSelectAccount(isSelected ? null : acct.id);
-                      toggleAccount(acct.id);
-                    }}
-                    aria-expanded={isOpen}
-                  >
-                    <span className="sidebar__dot" aria-hidden="true" />
-                    <span style={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                      {acct.name}
-                    </span>
-                    <svg
-                      className={`sidebar__chevron ${isOpen ? 'sidebar__chevron--open' : ''}`}
-                      viewBox="0 0 14 14" fill="none" aria-hidden="true"
+              {accounts.map((acct) => {
+                const isOpen = openAccounts.has(acct.id);
+                const isSelected = selectedAccountId === acct.id;
+                const acctHoldings = holdingsByAccount(acct.id);
+                return (
+                  <div key={acct.id}>
+                    <button
+                      className={`sidebar__item ${isSelected ? 'sidebar__item--active' : ''}`}
+                      onClick={() => {
+                        onSelectAccount(isSelected ? null : acct.id);
+                        toggleAccount(acct.id);
+                      }}
+                      aria-expanded={isOpen}
                     >
-                      <path d="M5 3L9 7 5 11" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-                    </svg>
-                  </button>
-                  <div className={`sidebar__sub ${isOpen ? 'sidebar__sub--open' : ''}`}>
-                    <ul>
-                      {acctHoldings.map((h) => (
-                        <li key={h.instrumentId}>
-                          <button className="sidebar__sub-item">
-                            <span>{h.symbol}</span>
-                            <span className="sidebar__sub-value">{fmtCompact(h.marketValue)}</span>
-                          </button>
-                        </li>
-                      ))}
-                      {acctHoldings.length === 0 && (
-                        <li><span className="sidebar__sub-item" style={{ color: 'var(--ink-faint)' }}>No holdings</span></li>
-                      )}
-                    </ul>
+                      <span className="sidebar__dot" aria-hidden="true" />
+                      <span style={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                        {acct.name}
+                      </span>
+                      <svg
+                        className={`sidebar__chevron ${isOpen ? 'sidebar__chevron--open' : ''}`}
+                        viewBox="0 0 14 14" fill="none" aria-hidden="true"
+                      >
+                        <path d="M5 3L9 7 5 11" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                      </svg>
+                    </button>
+                    <div className={`sidebar__sub ${isOpen ? 'sidebar__sub--open' : ''}`}>
+                      <ul>
+                        {acctHoldings.map((h) => (
+                          <li key={h.instrumentId}>
+                            <button className="sidebar__sub-item">
+                              <span>{h.symbol}</span>
+                              <span className="sidebar__sub-value">{fmtCompact(h.marketValue)}</span>
+                            </button>
+                          </li>
+                        ))}
+                        {acctHoldings.length === 0 && (
+                          <li><span className="sidebar__sub-item" style={{ color: 'var(--ink-faint)' }}>No holdings</span></li>
+                        )}
+                      </ul>
+                    </div>
                   </div>
-                </div>
-              );
-            })}
-          </>
-        )}
+                );
+              })}
+            </>
+          )}
 
-        {/* Instruments context: instrument list */}
-        {view === 'instruments' && (
-          <>
-            <div className="sidebar__section-label">Instruments</div>
-            {PORTFOLIO_INSTRUMENTS.map((id) => {
-              const instr = INSTRUMENTS[id];
-              const holding = holdings.find((h) => h.instrumentId === id);
-              const isSelected = selectedInstrumentId === id;
-              const badgeClass = instr?.type === 'stock' ? 'type-badge--stock'
-                : instr?.type === 'etf' ? 'type-badge--etf'
-                : 'type-badge--fixed-coupon';
-              const badgeLabel = instr?.type === 'stock' ? 'STK'
-                : instr?.type === 'etf' ? 'ETF' : 'FCN';
-              return (
-                <button
-                  key={id}
-                  className={`sidebar__instr-item ${isSelected ? 'sidebar__instr-item--active' : ''}`}
-                  onClick={() => onSelectInstrument(id)}
-                >
-                  <div className="sidebar__instr-top">
-                    <span className="sidebar__instr-symbol">{instr?.symbol}</span>
-                    <span className={`type-badge ${badgeClass}`} style={{ fontSize: '0.5625rem', padding: '1px 4px' }}>
-                      {badgeLabel}
-                    </span>
-                  </div>
-                  <div className="sidebar__instr-bottom">
-                    <span className="sidebar__instr-name faint">{instr?.name}</span>
-                    {holding && (
-                      <span className="sidebar__sub-value">{fmtCompact(holding.marketValue)}</span>
-                    )}
-                  </div>
-                </button>
-              );
-            })}
-          </>
-        )}
-      </nav>
+          {/* Instruments context: searchable instrument list */}
+          {view === 'instruments' && (
+            <InstrumentsNav
+              holdings={holdings}
+              selectedInstrumentId={selectedInstrumentId}
+              onSelectInstrument={onSelectInstrument}
+            />
+          )}
+        </nav>
 
-      {/* Footer — always visible */}
-      <footer className="sidebar__footer">
-        <div className="sidebar__total-label">Total portfolio</div>
-        <div className="sidebar__total-value num">{fmtFull(totalValue)}</div>
-        {isLive
-          ? streamConnected
-            ? (
-              <div className="sidebar__sync sidebar__sync--live">
-                <span className="sidebar__live-dot" aria-hidden="true" />
-                Live
-                {(marketState === 'PRE' || marketState === 'PREPRE') && (
-                  <span className="sidebar__session-note">pre-market</span>
-                )}
-                {(marketState === 'POST' || marketState === 'POSTPOST') && (
-                  <span className="sidebar__session-note">after-hours</span>
-                )}
+        {/* Footer — always visible */}
+        <footer className="sidebar__footer">
+          <div className="sidebar__total-label">Total portfolio</div>
+          <div className="sidebar__total-value num">{fmtFull(totalValue)}</div>
+
+          <div className="sidebar__accts">
+            {accounts.map((acct) => (
+              <div key={acct.id} className="sidebar__acct-row">
+                <span>{acct.institution}</span>
+                <span className="num">{fmtCompact(accountTotal(acct.id))}</span>
               </div>
-            )
-            : <div className="sidebar__sync sidebar__sync--connecting">Connecting…</div>
-          : <div className="sidebar__sync">{syncLabel}</div>
-        }
-        <div style={{ marginTop: 'var(--s3)', display: 'flex', flexDirection: 'column', gap: 'var(--s1)' }}>
-          {accounts.map((acct) => (
-            <div key={acct.id} style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.6875rem', color: 'var(--ink-faint)' }}>
-              <span>{acct.institution}</span>
-              <span className="num">{fmtCompact(accountTotal(acct.id))}</span>
-            </div>
-          ))}
-        </div>
-      </footer>
+            ))}
+          </div>
 
-    </aside>
+          {/* Live / sync control strip */}
+          <div className="sidebar__controls">
+            <div className={`sidebar__status${isLive && streamConnected ? ' sidebar__status--live' : ''}`}>
+              {isLive ? (
+                streamConnected ? (
+                  <>
+                    <span className="sidebar__live-dot" aria-hidden="true" />
+                    <span>
+                      Live
+                      {(marketState === 'PRE' || marketState === 'PREPRE') && ' · pre'}
+                      {(marketState === 'POST' || marketState === 'POSTPOST') && ' · post'}
+                    </span>
+                  </>
+                ) : (
+                  <span>Connecting…</span>
+                )
+              ) : (
+                <span>{syncLabel}</span>
+              )}
+            </div>
+            <div className="sidebar__ctrl-btns">
+              <button
+                className="sidebar__ctrl-btn"
+                onClick={onRefresh}
+                disabled={isLive || syncing}
+                aria-label="Refresh prices"
+                data-tooltip="Refresh"
+              >
+                <svg
+                  width="12" height="12" viewBox="0 0 14 14" fill="none" aria-hidden="true"
+                  style={syncing ? { animation: 'spin 0.8s linear infinite', transformOrigin: '50% 50%' } : undefined}
+                >
+                  <path d="M12 7A5 5 0 1 1 7 2a5 5 0 0 1 3.5 1.5L12 2" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                  <path d="M12 2v3.5H8.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+              </button>
+              <button
+                className={`sidebar__ctrl-btn${isLive ? ' sidebar__ctrl-btn--live' : ''}`}
+                onClick={onToggleLive}
+                aria-pressed={isLive}
+                aria-label={isLive ? 'Disconnect live feed' : 'Connect live feed'}
+                data-tooltip={isLive ? 'Disconnect' : 'Go live'}
+              >
+                <svg width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true">
+                  <circle cx="6" cy="8.5" r="1.5" fill="currentColor" />
+                  <path d="M3.2 5.7a4 4 0 0 1 5.6 0" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" fill="none" />
+                  <path d="M1.5 4a6.5 6.5 0 0 1 9 0" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" fill="none" />
+                </svg>
+              </button>
+            </div>
+          </div>
+
+          <div className="sidebar__footer-divider" />
+          <button className="sidebar__settings-btn" onClick={onOpenHistory}>
+            <svg width="13" height="13" viewBox="0 0 13 13" fill="none" aria-hidden="true">
+              <circle cx="6.5" cy="6.5" r="5.5" stroke="currentColor" strokeWidth="1.3" />
+              <path d="M6.5 3.5V6.5L8.5 8.5" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+            History
+          </button>
+          <button
+            className={`sidebar__settings-btn${view === 'settings' ? ' sidebar__settings-btn--active' : ''}`}
+            onClick={() => onSelectView('settings')}
+          >
+            <svg width="13" height="13" viewBox="0 0 13 13" fill="none" aria-hidden="true">
+              <circle cx="6.5" cy="6.5" r="2" stroke="currentColor" strokeWidth="1.3" />
+              <path d="M6.5 1v1M6.5 11v1M1 6.5h1M11 6.5h1M2.4 2.4l.7.7M9.9 9.9l.7.7M9.9 3.1l.7-.7M2.4 10.6l.7-.7"
+                stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" />
+            </svg>
+            Settings
+          </button>
+        </footer>
+      </aside>
     </>
   );
 }

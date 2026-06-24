@@ -1,10 +1,14 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
+import { useNavigate, useLocation, useParams } from 'react-router-dom';
 import { Sidebar } from './Sidebar';
 import { TopBar } from './TopBar';
 import { PortfolioChart } from './PortfolioChart';
 import { InstrumentTable } from './InstrumentTable';
 import { HistoryView } from './HistoryView';
+import { HistoryPage } from './HistoryPage';
 import { InstrumentDetail } from './InstrumentDetail';
+import { InstrumentPicker } from './InstrumentPicker';
+import { Settings } from './Settings';
 import {
   ACCOUNTS, HOLDINGS, INSTRUMENTS,
   TOTAL_DAY_CHANGE_PCT,
@@ -39,24 +43,50 @@ function applyLivePrices(
   });
 }
 
-const FIRST_INSTRUMENT = Object.keys(INSTRUMENTS)[0];
-
 // NYSE regular session: Mon–Fri, 09:30–16:00 America/New_York
 function isRegularMarketHours(): boolean {
   const etNow = new Date(new Date().toLocaleString('en-US', { timeZone: 'America/New_York' }));
-  const day = etNow.getDay(); // 0=Sun, 6=Sat
+  const day = etNow.getDay();
   if (day === 0 || day === 6) return false;
   const mins = etNow.getHours() * 60 + etNow.getMinutes();
   return mins >= 9 * 60 + 30 && mins < 16 * 60;
 }
 
 export function Dashboard({ theme, onToggleTheme }: Props) {
-  const [view, setView] = useState<AppView>('overview');
+  const navigate = useNavigate();
+  const location = useLocation();
+  const { symbol } = useParams<{ symbol?: string }>();
+
+  const view: AppView = location.pathname.startsWith('/instruments')
+    ? 'instruments'
+    : location.pathname.startsWith('/history')
+      ? 'history'
+      : location.pathname.startsWith('/settings')
+        ? 'settings'
+        : 'overview';
+
+  // URL param is the symbol (e.g. "AAPL"); map back to instrument ID. Null when no symbol — shows picker.
+  const selectedInstrumentId = useMemo((): string | null => {
+    if (!symbol) return null;
+    return (
+      Object.keys(INSTRUMENTS).find(
+        (id) => INSTRUMENTS[id].symbol === symbol || id === symbol
+      ) ?? null
+    );
+  }, [symbol]);
+
   const [selectedAccountId, setSelectedAccountId] = useState<string | null>(null);
-  const [selectedInstrumentId, setSelectedInstrumentId] = useState<string>(FIRST_INSTRUMENT);
   const [timeRange, setTimeRange] = useState<TimeRange>('All');
   const [isLive, setIsLive] = useState(() => isRegularMarketHours());
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [historyOpen, setHistoryOpen] = useState(false);
+
+  useEffect(() => {
+    if (!historyOpen) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setHistoryOpen(false); };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [historyOpen]);
 
   const { prices: pollPrices, lastSync, syncing, marketState, refresh } = useLivePrices();
   const { prices: streamPrices, connected: streamConnected } = useLiveStream(isLive);
@@ -106,31 +136,47 @@ export function Dashboard({ theme, onToggleTheme }: Props) {
     : liveHoldings;
 
   // Instrument view: aggregate across all accounts holding this instrument
-  const instrumentHoldings = liveHoldings.filter((h) => h.instrumentId === selectedInstrumentId);
+  const instrumentHoldings = selectedInstrumentId
+    ? liveHoldings.filter((h) => h.instrumentId === selectedInstrumentId)
+    : [];
   const instrumentValue = Math.round(instrumentHoldings.reduce((s, h) => s + h.marketValue, 0) * 100) / 100;
   const instrumentCost = instrumentHoldings.reduce((s, h) => s + h.quantity * h.avgCostBasis, 0);
   const instrumentReturnPct = instrumentCost > 0
     ? Math.round(((instrumentValue - instrumentCost) / instrumentCost) * 10000) / 100
     : 0;
 
-  const displayValue = view === 'instruments'
+  const displayValue = view === 'instruments' && selectedInstrumentId
     ? instrumentValue
     : selectedAccountId
       ? filteredHoldings.reduce((s, h) => s + h.marketValue, 0)
       : totalLiveValue;
 
-  const displayChangePct = view === 'instruments' ? instrumentReturnPct : liveDayChangePct;
+  const displayChangePct = (view === 'instruments' && selectedInstrumentId)
+    ? instrumentReturnPct
+    : liveDayChangePct;
 
   const displayLabel =
-    view === 'history' ? 'History'
-    : view === 'instruments' ? (INSTRUMENTS[selectedInstrumentId]?.symbol ?? 'Instrument')
+    view === 'settings' ? 'Settings'
+    : view === 'history' ? 'History'
+    : view === 'instruments' && selectedInstrumentId
+      ? (INSTRUMENTS[selectedInstrumentId]?.symbol ?? 'Instrument')
+    : view === 'instruments' ? 'Instruments'
     : selectedAccountId
       ? (ACCOUNTS.find((a) => a.id === selectedAccountId)?.name ?? 'Account')
       : 'Portfolio';
 
   function handleSelectView(v: AppView) {
-    setView(v);
     if (v !== 'overview') setSelectedAccountId(null);
+    setSidebarOpen(false);
+    if (v === 'overview') navigate('/');
+    else if (v === 'history') navigate('/history');
+    else if (v === 'settings') navigate('/settings');
+    else navigate('/instruments');
+  }
+
+  function handleSelectInstrument(id: string) {
+    const instr = INSTRUMENTS[id];
+    navigate(`/instruments/${encodeURIComponent(instr?.symbol ?? id)}`);
     setSidebarOpen(false);
   }
 
@@ -144,11 +190,14 @@ export function Dashboard({ theme, onToggleTheme }: Props) {
         totalValue={totalLiveValue}
         view={view}
         onSelectView={handleSelectView}
+        onOpenHistory={() => setHistoryOpen(true)}
         selectedInstrumentId={selectedInstrumentId}
-        onSelectInstrument={setSelectedInstrumentId}
+        onSelectInstrument={handleSelectInstrument}
         lastSync={lastSync}
         syncing={syncing}
         isLive={isLive}
+        onToggleLive={() => setIsLive((v) => !v)}
+        onRefresh={refresh}
         streamConnected={streamConnected}
         marketState={marketState}
         isOpen={sidebarOpen}
@@ -157,14 +206,8 @@ export function Dashboard({ theme, onToggleTheme }: Props) {
       <main className="main">
         <TopBar
           label={displayLabel}
-          totalValue={displayValue}
-          dayChangePct={displayChangePct}
-          theme={theme}
-          onToggleTheme={onToggleTheme}
-          onRefresh={refresh}
-          syncing={syncing}
-          isLive={isLive}
-          onToggleLive={() => setIsLive((v) => !v)}
+          totalValue={view === 'settings' ? null : displayValue}
+          dayChangePct={view === 'settings' ? null : displayChangePct}
           onMenuOpen={() => setSidebarOpen(true)}
         />
         <div className="content">
@@ -180,16 +223,49 @@ export function Dashboard({ theme, onToggleTheme }: Props) {
                 accounts={ACCOUNTS}
                 groupByAccount={!selectedAccountId}
                 priceSource={priceSource}
-                onNavigateToInstrument={(id) => {
-                  setSelectedInstrumentId(id);
-                  setView('instruments');
-                }}
+                onNavigateToInstrument={handleSelectInstrument}
               />
             </>
           )}
-          {view === 'history' && <HistoryView />}
-          {view === 'instruments' && <InstrumentDetail instrumentId={selectedInstrumentId} />}
+          {view === 'history' && (
+            <HistoryPage currentPrices={
+              Object.fromEntries(Object.entries(livePrices).map(([id, v]) => [id, v.price]))
+            } />
+          )}
+          {view === 'instruments' && selectedInstrumentId && (
+            <InstrumentDetail instrumentId={selectedInstrumentId} />
+          )}
+          {view === 'instruments' && !selectedInstrumentId && (
+            <InstrumentPicker holdings={liveHoldings} onSelect={handleSelectInstrument} />
+          )}
+          {view === 'settings' && (
+            <Settings theme={theme} onToggleTheme={onToggleTheme} />
+          )}
         </div>
+
+        {/* History modal — floats above any view */}
+        {historyOpen && (
+          <div className="history-modal" role="dialog" aria-modal="true" aria-label="Trade History">
+            <div className="history-modal__backdrop" onClick={() => setHistoryOpen(false)} />
+            <div className="history-modal__panel">
+              <header className="history-modal__header">
+                <span className="history-modal__title">Trade History</span>
+                <button
+                  className="history-modal__close"
+                  onClick={() => setHistoryOpen(false)}
+                  aria-label="Close history"
+                >
+                  <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true">
+                    <path d="M2 2L12 12M12 2L2 12" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+                  </svg>
+                </button>
+              </header>
+              <div className="history-modal__body">
+                <HistoryView />
+              </div>
+            </div>
+          </div>
+        )}
       </main>
     </div>
   );

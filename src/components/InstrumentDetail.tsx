@@ -124,6 +124,12 @@ function timeAgo(ms: number): string {
   return `${Math.floor(secs / 86400)}d ago`;
 }
 
+const SOURCE_LABEL: Record<string, string> = {
+  finnhub: 'Finnhub',
+  newsapi: 'NewsAPI.org',
+  mock:    'Mock data',
+};
+
 function NewsRow({ item }: { item: NewsItem }) {
   return (
     <a className="news-item" href={item.link} target="_blank" rel="noopener noreferrer">
@@ -133,6 +139,18 @@ function NewsRow({ item }: { item: NewsItem }) {
         {item.summary && <span className="news-item__summary">{item.summary}</span>}
       </div>
       <span className="news-item__time">{timeAgo(item.publishedAt)}</span>
+      {item.dataSource && (
+        <span
+          className="news-item__source-badge"
+          aria-label={`Source: ${SOURCE_LABEL[item.dataSource] ?? item.dataSource}`}
+          data-label={SOURCE_LABEL[item.dataSource] ?? item.dataSource}
+        >
+          <svg width="15" height="15" viewBox="0 0 15 15" fill="none" aria-hidden="true">
+            <rect x="0.5" y="0.5" width="14" height="14" rx="2.5" stroke="currentColor" strokeWidth="1"/>
+            <text x="7.5" y="11.5" textAnchor="middle" fontSize="10" fill="currentColor" fontFamily="serif" fontStyle="italic">i</text>
+          </svg>
+        </span>
+      )}
     </a>
   );
 }
@@ -215,6 +233,8 @@ export function InstrumentDetail({ instrumentId }: Props) {
   const { data, loading, fromCache } = useInstrumentHistory(instrumentId);
   const quote = useQuote(instr?.symbol ?? instrumentId, isFCN);
   const { news: liveNews, loading: newsLoading } = useInstrumentNews(instr?.symbol, isFCN);
+  const [visibleCount, setVisibleCount] = useState(8);
+  useEffect(() => { setVisibleCount(8); }, [instrumentId]);
 
   const instrTrades = TRADES
     .filter((t) => t.instrumentId === instrumentId)
@@ -520,7 +540,9 @@ export function InstrumentDetail({ instrumentId }: Props) {
 
       {/* Newsroom — live data with mock fallback for FCN or fetch failure */}
       {!isFCN && (() => {
-        const news = liveNews.length > 0 ? liveNews : (MOCK_NEWS[instrumentId] ?? []);
+        const news = liveNews.length > 0
+          ? liveNews
+          : (MOCK_NEWS[instrumentId] ?? []).map((item) => ({ ...item, dataSource: 'mock' as const }));
         if (newsLoading) {
           return (
             <div className="instr-news">
@@ -543,20 +565,28 @@ export function InstrumentDetail({ instrumentId }: Props) {
           );
         }
         if (news.length === 0) return null;
+        const visible = news.slice(0, visibleCount);
+        const hasMore = visibleCount < news.length;
         return (
           <div className="instr-news">
             <div className="news-section-header">Newsroom</div>
             <div className="news-list">
-              {news.map((item) => <NewsRow key={item.id} item={item} />)}
+              {visible.map((item) => <NewsRow key={item.id} item={item} />)}
             </div>
             <p className="news-caught-up">
-              <a
-                href={`https://finance.yahoo.com/quote/${encodeURIComponent(instr?.symbol ?? '')}/news/`}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                More {instr?.symbol} news
-              </a>
+              {hasMore ? (
+                <button className="news-more-btn" onClick={() => setVisibleCount((v) => v + 8)}>
+                  More news
+                </button>
+              ) : (
+                <a
+                  href={`https://finance.yahoo.com/quote/${encodeURIComponent(instr?.symbol ?? '')}/news/`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  More {instr?.symbol} news on Yahoo
+                </a>
+              )}
             </p>
           </div>
         );
