@@ -22,7 +22,7 @@ export interface PriceSourceInfo {
 }
 
 // Equity IDs that match Yahoo Finance symbols directly
-const EQUITY_IDS = ['FCNS'];
+const EQUITY_IDS = ['AAPL', 'TSLA', 'NVDA', 'VOO', 'URTH', 'SNX', 'FCNS'];
 
 export function useLivePrices(intervalMs = 30_000) {
   const [prices, setPrices] = useState<Record<string, LivePrice>>({});
