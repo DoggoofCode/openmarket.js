@@ -22,13 +22,14 @@ export interface PriceSourceInfo {
 }
 
 // Equity IDs that match Yahoo Finance symbols directly
-const EQUITY_IDS = ['AAPL', 'TSLA', 'NVDA', 'VOO', 'URTH', 'SNX'];
+const EQUITY_IDS = ['FCNS'];
 
 export function useLivePrices(intervalMs = 30_000) {
   const [prices, setPrices] = useState<Record<string, LivePrice>>({});
   const [lastSync, setLastSync] = useState<Date | null>(null);
   const [syncing, setSyncing] = useState(false);
   const [marketState, setMarketState] = useState<MarketState>(null);
+  const [apiDown, setApiDown] = useState(false);
 
   const fetchAll = useCallback(async () => {
     setSyncing(true);
@@ -54,14 +55,18 @@ export function useLivePrices(intervalMs = 30_000) {
       if (Object.keys(next).length > 0) {
         setPrices(next);
         setLastSync(new Date());
+        setApiDown(false);
         // All quotes share the same marketState; read from the first successful result
         const firstResult = results.find((r) => r.status === 'fulfilled') as PromiseFulfilledResult<{ marketState?: string }> | undefined;
         if (firstResult?.value?.marketState) {
           setMarketState(firstResult.value.marketState as MarketState);
         }
+      } else {
+        // All fetches returned no usable data — API is unreachable or down
+        setApiDown(true);
       }
     } catch {
-      // retain previous prices on network failure
+      setApiDown(true);
     } finally {
       setSyncing(false);
     }
@@ -73,5 +78,5 @@ export function useLivePrices(intervalMs = 30_000) {
     return () => clearInterval(id);
   }, [fetchAll, intervalMs]);
 
-  return { prices, lastSync, syncing, marketState, refresh: fetchAll };
+  return { prices, lastSync, syncing, marketState, apiDown, refresh: fetchAll };
 }

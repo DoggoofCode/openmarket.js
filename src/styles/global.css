@@ -603,6 +603,46 @@ body {
   scrollbar-color: var(--border) transparent;
 }
 
+/* ─── API-down banner ────────────────────────────────────────────────────── */
+.api-down-banner {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  padding: 11px var(--s5);
+  background: oklch(0.48 0.18 50);   /* amber, calibrated to dark surface */
+  color: oklch(0.10 0.04 50);        /* near-black on amber for max contrast */
+  font-size: 0.8125rem;
+  font-weight: 500;
+  flex-shrink: 0;
+  border-bottom: 2px solid oklch(0.38 0.17 50);
+}
+
+.api-down-banner svg {
+  flex-shrink: 0;
+  opacity: 0.85;
+}
+
+.api-down-banner span {
+  flex: 1;
+}
+
+.api-down-banner__retry {
+  flex-shrink: 0;
+  padding: 4px 12px;
+  border: 1.5px solid oklch(0.25 0.08 50);
+  border-radius: 5px;
+  background: oklch(0.38 0.16 50);
+  color: oklch(0.97 0.01 50);
+  font-size: 0.75rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 120ms ease;
+}
+
+.api-down-banner__retry:hover {
+  background: oklch(0.30 0.15 50);
+}
+
 /* ─── Portfolio Chart ────────────────────────────────────────────────────── */
 .chart-section {
   display: flex;

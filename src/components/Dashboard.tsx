@@ -111,7 +111,7 @@ export function Dashboard({ theme, onToggleTheme }: Props) {
     return () => window.removeEventListener('keydown', onKey);
   }, [historyOpen]);
 
-  const { prices: pollPrices, lastSync, syncing, marketState, refresh } = useLivePrices();
+  const { prices: pollPrices, lastSync, syncing, marketState, apiDown, refresh } = useLivePrices();
   const { prices: streamPrices, connected: streamConnected } = useLiveStream(isLive);
 
   // Poll prices are the warm baseline. Stream overrides price per-symbol as ticks arrive,
@@ -233,6 +233,19 @@ export function Dashboard({ theme, onToggleTheme }: Props) {
           dayChangePct={view === 'settings' ? null : displayChangePct}
           onMenuOpen={() => setSidebarOpen(true)}
         />
+        {apiDown && (
+          <div className="api-down-banner" role="alert">
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+              <path d="M8 1.5L14.5 13H1.5L8 1.5Z" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round"/>
+              <path d="M8 6v3.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/>
+              <circle cx="8" cy="11.5" r="0.75" fill="currentColor"/>
+            </svg>
+            <span>Live prices unavailable — prices shown are simulated and do not reflect real market data.</span>
+            <button className="api-down-banner__retry" onClick={refresh}>
+              Retry now
+            </button>
+          </div>
+        )}
         <div className="content">
           {view === 'overview' && (
             <>
