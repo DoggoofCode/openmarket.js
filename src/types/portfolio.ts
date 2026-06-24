@@ -1,4 +1,11 @@
 export type InstrumentType = 'stock' | 'etf' | 'fixed-coupon';
+
+export interface Portfolio {
+  id:            string;
+  name:          string;
+  color:         string;
+  instrumentIds: string[];
+}
 export type AccountType = 'brokerage' | 'isa' | 'pension';
 export type TradeType = 'buy' | 'sell';
 export type TimeRange = '1M' | '3M' | '6M' | '1Y' | 'All';

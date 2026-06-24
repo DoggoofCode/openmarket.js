@@ -1116,6 +1116,772 @@ body {
   opacity: 0.22;
 }
 
+/* ─── Portfolios section ─────────────────────────────────────────────────── */
+.pf-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s4);
+}
+
+.pf-section__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.pf-section__title {
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink-faint);
+}
+
+/* Hamburger button */
+.pf-menu {
+  position: relative;
+}
+
+.pf-menu__btn {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 3.5px;
+  width: 28px;
+  height: 28px;
+  padding: 6px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface);
+  cursor: pointer;
+  transition: background 150ms ease, border-color 150ms ease;
+}
+
+.pf-menu__btn:hover {
+  background: var(--surface-hover);
+}
+
+.pf-menu__btn--open {
+  background: var(--surface-active);
+  border-color: var(--ink-faint);
+}
+
+.pf-menu__bar {
+  display: block;
+  width: 100%;
+  height: 1.5px;
+  border-radius: 1px;
+  background: var(--ink-faint);
+  transition: background 150ms ease;
+}
+
+.pf-menu__btn--open .pf-menu__bar {
+  background: var(--ink-muted);
+}
+
+/* Manage panel */
+.pf-menu__panel {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: var(--z-dropdown);
+  width: 280px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: var(--s3) var(--s4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--s3);
+  box-shadow: 0 8px 24px oklch(0 0 0 / 0.3);
+}
+
+.pf-menu__panel-title {
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--ink-faint);
+  padding-bottom: var(--s2);
+  border-bottom: 1px solid var(--border-subtle, var(--border));
+}
+
+.pf-menu__row {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s2);
+}
+
+.pf-menu__toggle {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  cursor: pointer;
+}
+
+.pf-menu__toggle input[type="checkbox"] {
+  accent-color: var(--primary);
+  width: 14px;
+  height: 14px;
+  cursor: pointer;
+}
+
+.pf-menu__acct-name {
+  font-size: 0.8125rem;
+  color: var(--ink);
+}
+
+.pf-menu__swatches {
+  display: flex;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+
+.pf-menu__swatch {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 2px solid transparent;
+  cursor: pointer;
+  transition: transform 120ms ease, border-color 120ms ease;
+}
+
+.pf-menu__swatch:hover {
+  transform: scale(1.2);
+}
+
+.pf-menu__swatch--on {
+  border-color: var(--ink);
+  transform: scale(1.15);
+}
+
+/* Folder grid */
+.pf-grid {
+  display: flex;
+  gap: var(--s8);
+  flex-wrap: wrap;
+  justify-content: center;
+  padding: 16px 0 8px;
+  overflow: visible;
+}
+
+/* Individual portfolio card — column, centered, stable width */
+.pf-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--s2);
+}
+
+/* Folder wrap: sized to the scaled folder (100×80 × 1.2 = 120×96).
+   overflow:visible lets the papers fan out upward on open. */
+.pf-card__folder-wrap {
+  width: 120px;
+  height: 96px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: visible;
+}
+
+.pf-card__label {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  text-align: center;
+}
+
+.pf-card__name {
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: var(--ink);
+}
+
+.pf-card__value {
+  font-size: 0.75rem;
+  color: var(--ink-muted);
+}
+
+/* Detail panel — slides open below the folder */
+.pf-detail {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s3);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: var(--s4);
+  animation: pf-detail-in 180ms ease-out both;
+}
+
+@keyframes pf-detail-in {
+  from { opacity: 0; transform: translateY(-6px); }
+  to   { opacity: 1; transform: translateY(0);    }
+}
+
+.pf-detail__metrics {
+  display: flex;
+  gap: var(--s6);
+}
+
+.pf-detail__metric {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.pf-detail__metric-label {
+  font-size: 0.5625rem;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--ink-faint);
+}
+
+.pf-detail__metric-value {
+  font-size: 0.9375rem;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.pf-detail__holdings {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  border-top: 1px solid var(--border-subtle, var(--border));
+  padding-top: var(--s2);
+}
+
+.pf-detail__holding {
+  display: grid;
+  grid-template-columns: 3rem 1fr 6rem 4.5rem;
+  gap: var(--s2);
+  align-items: center;
+  padding: 4px 0;
+}
+
+.pf-detail__sym {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--ink);
+  font-family: 'IBM Plex Mono', monospace;
+}
+
+.pf-detail__hname {
+  font-size: 0.75rem;
+  color: var(--ink-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.pf-detail__mv {
+  font-size: 0.75rem;
+  color: var(--ink-muted);
+  text-align: right;
+}
+
+.pf-detail__ret {
+  font-size: 0.75rem;
+  font-weight: 500;
+  text-align: right;
+}
+
+/* Paper content — top 3 holdings shown when folder opens */
+.pf-paper {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: 4px;
+  pointer-events: none;
+}
+
+.pf-paper__sym {
+  font-size: 0.5rem;
+  font-weight: 700;
+  font-family: 'IBM Plex Mono', monospace;
+  color: oklch(0.2 0 0);
+  letter-spacing: 0.04em;
+  line-height: 1;
+}
+
+.pf-paper__ret {
+  font-size: 0.45rem;
+  font-weight: 600;
+  font-family: 'IBM Plex Mono', monospace;
+  line-height: 1;
+}
+
+.pf-paper__ret--gain { color: oklch(0.35 0.14 155); }
+.pf-paper__ret--loss { color: oklch(0.42 0.16 25);  }
+
+@media (prefers-reduced-motion: reduce) {
+  .pf-detail { animation: none; }
+}
+
+/* ─── Portfolio manager modal ────────────────────────────────────────────── */
+.pf-modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-modal, 500);
+  background: oklch(0 0 0 / 0.55);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--s6);
+  animation: pf-overlay-in 150ms ease both;
+}
+
+@keyframes pf-overlay-in {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
+.pf-modal {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  width: min(860px, 100%);
+  max-height: min(640px, 90dvh);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  animation: pf-modal-in 160ms cubic-bezier(0.22, 0.61, 0.36, 1) both;
+  box-shadow: 0 24px 60px oklch(0 0 0 / 0.45);
+}
+
+@keyframes pf-modal-in {
+  from { opacity: 0; transform: translateY(10px) scale(0.98); }
+  to   { opacity: 1; transform: translateY(0)    scale(1);    }
+}
+
+.pf-modal__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--s4) var(--s5);
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+}
+
+.pf-modal__title {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--ink);
+}
+
+.pf-modal__close {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border: none;
+  background: transparent;
+  border-radius: 4px;
+  color: var(--ink-faint);
+  cursor: pointer;
+  transition: color 120ms ease, background 120ms ease;
+}
+
+.pf-modal__close:hover {
+  color: var(--ink);
+  background: var(--surface-hover);
+}
+
+.pf-modal__body {
+  display: flex;
+  flex: 1;
+  overflow: hidden;
+}
+
+/* ── Left panel: portfolio folder cards ──────────────────────────────────── */
+.pf-modal__left {
+  width: 340px;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--s3);
+  padding: var(--s4);
+  overflow-y: auto;
+}
+
+.pf-new-portfolio-btn {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  width: 100%;
+  padding: 7px var(--s3);
+  border: 1px dashed var(--border);
+  border-radius: 7px;
+  background: transparent;
+  color: var(--ink-muted);
+  font-size: 0.75rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: border-color 140ms ease, color 140ms ease, background 140ms ease;
+  flex-shrink: 0;
+}
+
+.pf-new-portfolio-btn:hover {
+  border-color: var(--primary);
+  color: var(--primary);
+  background: oklch(from var(--primary) l c h / 0.06);
+}
+
+.pf-modal__hint {
+  font-size: 0.75rem;
+  color: var(--ink-faint);
+  text-align: center;
+  padding: var(--s4) 0;
+}
+
+.pf-modal__folders-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s3);
+}
+
+.pf-folder-card {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg);
+  transition: border-color 140ms ease, box-shadow 140ms ease;
+}
+
+.pf-folder-card--drop {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 2px oklch(from var(--primary) l c h / 0.18);
+}
+
+.pf-folder-card__header {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  padding: var(--s2) var(--s3);
+  border-bottom: 1px solid var(--border-subtle, var(--border));
+}
+
+.pf-color-wrap {
+  position: relative;
+  flex-shrink: 0;
+}
+
+.pf-color-swatch {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: none;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: transform 120ms ease;
+}
+
+.pf-color-swatch:hover {
+  transform: scale(1.25);
+}
+
+.pf-color-menu {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  z-index: var(--z-dropdown, 200);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  width: 100px;
+  padding: 6px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  box-shadow: 0 6px 16px oklch(0 0 0 / 0.35);
+}
+
+.pf-color-option {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  border: 2px solid transparent;
+  cursor: pointer;
+  transition: transform 110ms ease, border-color 110ms ease;
+}
+
+.pf-color-option:hover {
+  transform: scale(1.2);
+}
+
+.pf-color-option--on {
+  border-color: var(--ink);
+  transform: scale(1.15);
+}
+
+.pf-folder-card__name-input {
+  flex: 1;
+  background: transparent;
+  border: none;
+  border-bottom: 1px solid transparent;
+  color: var(--ink);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  padding: 1px 2px;
+  border-radius: 0;
+  transition: border-color 140ms ease;
+  min-width: 0;
+}
+
+.pf-folder-card__name-input:focus {
+  outline: none;
+  border-bottom-color: var(--primary);
+}
+
+.pf-folder-card__delete {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border: none;
+  background: transparent;
+  border-radius: 4px;
+  color: var(--ink-faint);
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: color 120ms ease, background 120ms ease;
+}
+
+.pf-folder-card__delete:hover {
+  color: var(--loss);
+  background: oklch(from var(--loss) l c h / 0.1);
+}
+
+.pf-folder-card__body {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  padding: var(--s2) var(--s3);
+  min-height: 42px;
+  align-content: flex-start;
+}
+
+.pf-folder-card__hint {
+  font-size: 0.6875rem;
+  color: var(--ink-faint);
+  display: flex;
+  align-items: center;
+  height: 26px;
+}
+
+.pf-assigned-chip {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 6px 2px 7px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  cursor: grab;
+  font-size: 0.6875rem;
+  color: var(--ink);
+  transition: opacity 140ms ease;
+}
+
+.pf-assigned-chip:active { cursor: grabbing; }
+
+.pf-assigned-chip__sym {
+  font-family: 'IBM Plex Mono', monospace;
+  font-weight: 600;
+  font-size: 0.625rem;
+}
+
+.pf-assigned-chip__remove {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 14px;
+  height: 14px;
+  border: none;
+  background: transparent;
+  color: var(--ink-faint);
+  font-size: 12px;
+  line-height: 1;
+  cursor: pointer;
+  border-radius: 3px;
+  transition: color 110ms ease, background 110ms ease;
+}
+
+.pf-assigned-chip__remove:hover {
+  color: var(--loss);
+  background: oklch(from var(--loss) l c h / 0.12);
+}
+
+/* ── Divider ─────────────────────────────────────────────────────────────── */
+.pf-modal__divider {
+  width: 1px;
+  background: var(--border);
+  flex-shrink: 0;
+}
+
+/* ── Right panel: instrument list ────────────────────────────────────────── */
+.pf-modal__right {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.pf-modal__right-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s3);
+  padding: var(--s3) var(--s4);
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+}
+
+.pf-modal__right-title {
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--ink-faint);
+}
+
+.pf-modal__search {
+  width: 140px;
+  height: 26px;
+  padding: 0 8px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  color: var(--ink);
+  font-size: 0.75rem;
+  transition: border-color 140ms ease, box-shadow 140ms ease;
+}
+
+.pf-modal__search:focus {
+  outline: none;
+  border-color: var(--primary);
+  box-shadow: 0 0 0 2px oklch(from var(--primary) l c h / 0.14);
+}
+
+.pf-instr-list {
+  flex: 1;
+  overflow-y: auto;
+  padding: var(--s2) var(--s3);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  transition: background 120ms ease;
+}
+
+.pf-instr-list--drop {
+  background: oklch(from var(--primary) l c h / 0.05);
+}
+
+/*
+  Damped-spring bob: card starts displaced (like just set down),
+  then oscillates to rest. Transform-origin at bottom simulates
+  a hand holding the lower edge. Each row gets --i for stagger.
+  Amplitude halves each half-cycle (ζ ≈ 0.65), total: ~1.4s.
+*/
+@keyframes pf-row-bob {
+  0%   { transform: translateY(5px)    rotate( 0.6deg);  }
+  10%  { transform: translateY(-5px)   rotate(-0.8deg);  }
+  23%  { transform: translateY(2.5px)  rotate( 0.4deg);  }
+  36%  { transform: translateY(-1.3px) rotate(-0.2deg);  }
+  49%  { transform: translateY(0.65px) rotate( 0.10deg); }
+  62%  { transform: translateY(-0.3px) rotate(-0.05deg); }
+  75%  { transform: translateY(0.1px)  rotate( 0.02deg); }
+  88%  { transform: translateY(-0.03px) rotate(0deg);    }
+  100% { transform: translateY(0)      rotate(0deg);     }
+}
+
+.pf-instr-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s3);
+  padding: 7px var(--s3);
+  border: 1px solid transparent;
+  border-radius: 6px;
+  cursor: grab;
+  transition: background 120ms ease, border-color 120ms ease, opacity 120ms ease;
+  user-select: none;
+  transform-origin: center bottom;
+  animation: pf-row-bob 1.4s linear forwards;
+  animation-delay: calc(var(--i, 0) * 38ms);
+}
+
+.pf-instr-row:hover {
+  background: var(--surface-hover);
+  border-color: var(--border);
+}
+
+.pf-instr-row:active { cursor: grabbing; }
+
+.pf-instr-row--dragging {
+  opacity: 0.4;
+}
+
+.pf-instr-row__info {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.pf-instr-row__sym {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--ink);
+  letter-spacing: 0.02em;
+}
+
+.pf-instr-row__name {
+  font-size: 0.6875rem;
+  color: var(--ink-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.pf-instr-row__val {
+  font-size: 0.75rem;
+  color: var(--ink-muted);
+  flex-shrink: 0;
+}
+
+.pf-instr-row__unowned {
+  font-size: 0.6875rem;
+  color: var(--ink-faint);
+  flex-shrink: 0;
+}
+
+/* Empty state shown in section when no portfolios created */
+.pf-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--s2);
+  padding: var(--s6) 0 var(--s4);
+  color: var(--ink-faint);
+}
+
+.pf-empty__label {
+  font-size: 0.75rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pf-modal-overlay, .pf-modal, .pf-instr-row { animation: none; }
+}
+
+
 /* ─── History page (full-panel with toggle) ─────────────────────────────── */
 .history-page {
   display: flex;

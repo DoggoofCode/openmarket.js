@@ -9,6 +9,8 @@ import { HistoryPage } from './HistoryPage';
 import { InstrumentDetail } from './InstrumentDetail';
 import { InstrumentPicker } from './InstrumentPicker';
 import { Settings } from './Settings';
+import { PortfoliosSection } from './PortfoliosSection';
+import { PortfolioManagerModal } from './PortfolioManagerModal';
 import {
   ACCOUNTS, HOLDINGS, INSTRUMENTS,
   TOTAL_DAY_CHANGE_PCT,
@@ -16,7 +18,21 @@ import {
 import { useLivePrices } from '../hooks/useLivePrices';
 import type { PriceSourceInfo } from '../hooks/useLivePrices';
 import { useLiveStream } from '../hooks/useLiveStream';
-import type { HoldingRow, TimeRange, AppView } from '../types/portfolio';
+import type { HoldingRow, Portfolio, TimeRange, AppView } from '../types/portfolio';
+
+const PF_LS_KEY = 'pf-portfolios-v2';
+
+function loadPortfolios(): Portfolio[] {
+  try {
+    const v = localStorage.getItem(PF_LS_KEY);
+    if (v) return JSON.parse(v) as Portfolio[];
+  } catch { /* ignore */ }
+  return [];
+}
+
+function savePortfolios(pfs: Portfolio[]) {
+  try { localStorage.setItem(PF_LS_KEY, JSON.stringify(pfs)); } catch { /* ignore */ }
+}
 
 interface Props {
   theme: 'dark' | 'light';
@@ -80,6 +96,13 @@ export function Dashboard({ theme, onToggleTheme }: Props) {
   const [isLive, setIsLive] = useState(() => isRegularMarketHours());
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
+  const [pfManagerOpen, setPfManagerOpen] = useState(false);
+  const [portfolios, setPortfolios] = useState<Portfolio[]>(loadPortfolios);
+
+  function handlePortfoliosChange(pfs: Portfolio[]) {
+    setPortfolios(pfs);
+    savePortfolios(pfs);
+  }
 
   useEffect(() => {
     if (!historyOpen) return;
@@ -218,6 +241,11 @@ export function Dashboard({ theme, onToggleTheme }: Props) {
                 onRangeChange={setTimeRange}
                 selectedAccountId={selectedAccountId}
               />
+              <PortfoliosSection
+                portfolios={portfolios}
+                holdings={liveHoldings}
+                onOpenManager={() => setPfManagerOpen(true)}
+              />
               <InstrumentTable
                 holdings={filteredHoldings}
                 accounts={ACCOUNTS}
@@ -242,6 +270,15 @@ export function Dashboard({ theme, onToggleTheme }: Props) {
             <Settings theme={theme} onToggleTheme={onToggleTheme} />
           )}
         </div>
+
+        {/* Portfolio manager modal */}
+        <PortfolioManagerModal
+          open={pfManagerOpen}
+          onClose={() => setPfManagerOpen(false)}
+          portfolios={portfolios}
+          onChange={handlePortfoliosChange}
+          holdings={liveHoldings}
+        />
 
         {/* History modal — floats above any view */}
         {historyOpen && (
