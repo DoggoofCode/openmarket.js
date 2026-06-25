@@ -1542,7 +1542,7 @@ body {
 
 .pf-detail__holding {
   display: grid;
-  grid-template-columns: 5rem 1fr 7.5rem 7.5rem;
+  grid-template-columns: 5rem 1fr 7.5rem 7rem 7rem;
   gap: var(--s2);
   align-items: center;
   padding: 5px var(--s4);
@@ -1566,7 +1566,8 @@ body {
 }
 
 .pf-detail__holding--header span:nth-child(3),
-.pf-detail__holding--header span:nth-child(4) {
+.pf-detail__holding--header span:nth-child(4),
+.pf-detail__holding--header span:nth-child(5) {
   text-align: right;
 }
 

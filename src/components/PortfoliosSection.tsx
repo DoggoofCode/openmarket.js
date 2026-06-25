@@ -417,13 +417,15 @@ export function PortfoliosSection({ portfolios, holdings, onOpenManager }: Props
                 <span>Symbol</span>
                 <span>Name &amp; allocation</span>
                 <span>Market value</span>
-                <span>Gain / Loss</span>
+                <span>Day P&amp;L</span>
+                <span>Total return</span>
               </div>
 
               {sortedHoldings.map(h => {
-                const alloc   = totalValue > 0 ? (h.marketValue / totalValue) * 100 : 0;
-                const costAmt = h.quantity * h.avgCostBasis;
-                const pnlAmt  = h.marketValue - costAmt;
+                const alloc      = totalValue > 0 ? (h.marketValue / totalValue) * 100 : 0;
+                const costAmt    = h.quantity * h.avgCostBasis;
+                const totalPnl   = h.marketValue - costAmt;
+                const dayPnlAmt  = Math.round(h.marketValue * (h.dayChangePct / 100) * 100) / 100;
 
                 return (
                   <div
@@ -438,10 +440,7 @@ export function PortfoliosSection({ portfolios, holdings, onOpenManager }: Props
                         <div className="pf-detail__alloc-track">
                           <div
                             className="pf-detail__alloc-fill"
-                            style={{
-                              width: `${alloc}%`,
-                              background: activePf.color,
-                            }}
+                            style={{ width: `${alloc}%`, background: activePf.color }}
                           />
                         </div>
                         <span className="pf-detail__alloc-pct num">{alloc.toFixed(1)}%</span>
@@ -451,8 +450,17 @@ export function PortfoliosSection({ portfolios, holdings, onOpenManager }: Props
                     <span className="pf-detail__mv num">{fmtFull(h.marketValue)}</span>
 
                     <div className="pf-detail__pnl">
-                      <span className={`pf-detail__pnl-amt num${pnlAmt >= 0 ? ' gain' : ' loss'}`}>
-                        {fmtSigned(pnlAmt)}
+                      <span className={`pf-detail__pnl-amt num${dayPnlAmt >= 0 ? ' gain' : ' loss'}`}>
+                        {fmtSigned(dayPnlAmt)}
+                      </span>
+                      <span className={`pf-detail__pnl-pct num${h.dayChangePct >= 0 ? ' gain' : ' loss'}`}>
+                        {h.dayChangePct >= 0 ? '+' : ''}{h.dayChangePct.toFixed(2)}%
+                      </span>
+                    </div>
+
+                    <div className="pf-detail__pnl">
+                      <span className={`pf-detail__pnl-amt num${totalPnl >= 0 ? ' gain' : ' loss'}`}>
+                        {fmtSigned(totalPnl)}
                       </span>
                       <span className={`pf-detail__pnl-pct num${h.totalReturnPct >= 0 ? ' gain' : ' loss'}`}>
                         {h.totalReturnPct >= 0 ? '+' : ''}{h.totalReturnPct.toFixed(2)}%
@@ -476,6 +484,7 @@ export function PortfoliosSection({ portfolios, holdings, onOpenManager }: Props
                   <div className="pf-detail__pnl">
                     <span className="pf-detail__pnl-amt num" style={{ color: 'var(--ink-faint)' }}>not held</span>
                   </div>
+                  <div className="pf-detail__pnl" />
                 </div>
               ))}
             </div>
