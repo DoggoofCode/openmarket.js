@@ -148,10 +148,16 @@ function buildHoldings(prevTradingDay: string | undefined): HoldingRow[] {
     for (const [acctId, pos] of Object.entries(acctMap)) {
       if (pos.qty <= 0) continue;
 
-      const currentPrice   = priceMap?.get(TODAY) ?? 0;
-      const prevPrice      = prevTradingDay ? (priceMap?.get(prevTradingDay) ?? currentPrice) : currentPrice;
+      // Equities and ETFs get real prices from the live API — start at 0 so nothing
+      // fake is shown before the first poll completes. Bonds have no live API ticker,
+      // so they keep their GBM price as the best available approximation.
+      const hasLivePrice = instr.type === 'stock' || instr.type === 'etf';
+      const currentPrice = hasLivePrice ? 0 : (priceMap?.get(TODAY) ?? 0);
+      const prevPrice    = hasLivePrice ? 0 : (prevTradingDay ? (priceMap?.get(prevTradingDay) ?? 0) : 0);
       const dayChangePct   = prevPrice > 0 ? ((currentPrice - prevPrice) / prevPrice) * 100 : 0;
-      const totalReturnPct = pos.costBasis > 0 ? ((currentPrice - pos.costBasis) / pos.costBasis) * 100 : 0;
+      const totalReturnPct = (!hasLivePrice && pos.costBasis > 0)
+        ? ((currentPrice - pos.costBasis) / pos.costBasis) * 100
+        : 0;
 
       rows.push({
         instrumentId:  instrId,
@@ -183,9 +189,6 @@ function getPrevTradingDay(): string {
 }
 
 export const HOLDINGS: HoldingRow[] = buildHoldings(getPrevTradingDay());
-
-export const TOTAL_PORTFOLIO_VALUE =
-  Math.round(HOLDINGS.reduce((s, h) => s + h.marketValue, 0) * 100) / 100;
 
 // 0 until live prices load — live price hook overrides this in Dashboard
 export const TOTAL_DAY_CHANGE_PCT = 0;
