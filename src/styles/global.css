@@ -601,6 +601,8 @@ body {
   gap: var(--s6);
   scrollbar-width: thin;
   scrollbar-color: var(--border) transparent;
+  scroll-behavior: smooth;
+  -webkit-overflow-scrolling: touch;
 }
 
 /* ─── API-down banner ────────────────────────────────────────────────────── */
@@ -1403,6 +1405,34 @@ body {
   padding: var(--s3) var(--s4) var(--s2);
 }
 
+.pf-detail__header-right {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+}
+
+/* Collapse chevron — mobile only */
+.pf-detail__collapse-btn {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--ink-faint);
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background 120ms ease, color 120ms ease, border-color 120ms ease;
+}
+
+.pf-detail__collapse-btn:hover {
+  background: var(--surface-hover);
+  color: var(--ink-muted);
+  border-color: var(--ink-faint);
+}
+
 .pf-detail__chart-title {
   display: flex;
   align-items: center;
@@ -1798,6 +1828,46 @@ body {
   .pf-detail__pie-panel {
     display: none;
   }
+}
+
+/* ── Narrow mobile: compact metrics + 3-column holdings table ──────────── */
+@media (max-width: 480px) {
+  /* Metrics: 2×2 grid instead of 4-across (avoids border-sum overflow) */
+  .pf-detail__metrics {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .pf-detail__metric + .pf-detail__metric {
+    border-left: none;
+  }
+  .pf-detail__metric:nth-child(2) {
+    border-left: 1px solid var(--border-subtle, var(--border));
+  }
+  .pf-detail__metric:nth-child(3),
+  .pf-detail__metric:nth-child(4) {
+    border-top: 1px solid var(--border-subtle, var(--border));
+  }
+  .pf-detail__metric:nth-child(4) {
+    border-left: 1px solid var(--border-subtle, var(--border));
+  }
+
+  /* Holdings: drop Name + Total return columns — Symbol | Market value | Day P&L */
+  .pf-detail__holding {
+    grid-template-columns: 4rem 1fr 7rem;
+    gap: var(--s1);
+  }
+  /* Hide Name column in header and data rows */
+  .pf-detail__holding--header span:nth-child(2),
+  .pf-detail__hname {
+    display: none;
+  }
+  /* Hide Total return column in header and data rows */
+  .pf-detail__holding--header span:nth-child(5),
+  .pf-detail__holding .pf-detail__pnl:last-child {
+    display: none;
+  }
+  /* Day P&L column: tighten font on very small screens */
+  .pf-detail__pnl-amt { font-size: 0.6875rem; }
+  .pf-detail__pnl-pct { font-size: 0.5625rem; }
 }
 
 /* Paper content — top 3 holdings shown when folder opens */
@@ -3588,6 +3658,11 @@ body {
   .holdings-table th:nth-child(2),
   .holdings-table td:nth-child(2) {
     display: none;
+  }
+
+  /* Show collapse chevron on mobile */
+  .pf-detail__collapse-btn {
+    display: flex;
   }
 }
 

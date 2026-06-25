@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useRef, useEffect } from 'react';
 import {
   AreaChart, Area, XAxis, YAxis, Tooltip, ResponsiveContainer, ReferenceDot,
   PieChart, Pie, Cell,
@@ -208,6 +208,36 @@ interface Props {
 export function PortfoliosSection({ portfolios, holdings, onOpenManager }: Props) {
   const [activeId, setActiveId]       = useState<string | null>(null);
   const [detailRange, setDetailRange] = useState<TimeRange>('All');
+  const detailRef = useRef<HTMLDivElement>(null);
+  const gridRef   = useRef<HTMLDivElement>(null);
+
+  // Scroll the .content container to reveal the detail panel on mobile
+  useEffect(() => {
+    if (!activeId || !detailRef.current) return;
+    const content = detailRef.current.closest('.content') as HTMLElement | null;
+    if (!content) return;
+    const id = setTimeout(() => {
+      if (!detailRef.current) return;
+      const panelTop    = detailRef.current.getBoundingClientRect().top;
+      const contentTop  = content.getBoundingClientRect().top;
+      content.scrollTo({ top: content.scrollTop + panelTop - contentTop - 12, behavior: 'smooth' });
+    }, 60);
+    return () => clearTimeout(id);
+  }, [activeId]);
+
+  // Collapse handler for mobile — close detail and scroll back to the folder grid
+  const handleCollapse = () => {
+    setActiveId(null);
+    const grid = gridRef.current;
+    if (!grid) return;
+    const content = grid.closest('.content') as HTMLElement | null;
+    if (!content) return;
+    requestAnimationFrame(() => {
+      const gridTop    = grid.getBoundingClientRect().top;
+      const contentTop = content.getBoundingClientRect().top;
+      content.scrollTo({ top: content.scrollTop + gridTop - contentTop - 12, behavior: 'smooth' });
+    });
+  };
 
   const holdingByInstrId = new Map(holdings.map(h => [h.instrumentId, h]));
   const activePf = activeId ? (portfolios.find(p => p.id === activeId) ?? null) : null;
@@ -321,7 +351,7 @@ export function PortfoliosSection({ portfolios, holdings, onOpenManager }: Props
 
       {/* ── Folder grid ─────────────────────────────────────────────────── */}
       {portfolios.length > 0 && (
-        <div className="pf-grid">
+        <div className="pf-grid" ref={gridRef}>
           {portfolios.map(pf => {
             const pfH = pf.instrumentIds
               .map(id => holdingByInstrId.get(id))
@@ -365,7 +395,7 @@ export function PortfoliosSection({ portfolios, holdings, onOpenManager }: Props
 
       {/* ── Detail panel ────────────────────────────────────────────────── */}
       {activePf && (
-        <div className="pf-detail" key={activeId}>
+        <div className="pf-detail" key={activeId} ref={detailRef}>
 
           {/* Chart header */}
           <div className="pf-detail__chart-header">
@@ -380,18 +410,29 @@ export function PortfoliosSection({ portfolios, holdings, onOpenManager }: Props
                 <span className="pf-detail__chart-note">loading…</span>
               )}
             </span>
-            <nav className="pf-detail__ranges" aria-label="Chart time range">
-              {DETAIL_RANGES.map(r => (
-                <button
-                  key={r}
-                  className={`pf-detail__range-btn${detailRange === r ? ' pf-detail__range-btn--active' : ''}`}
-                  onClick={() => setDetailRange(r)}
-                  aria-pressed={detailRange === r}
-                >
-                  {r}
-                </button>
-              ))}
-            </nav>
+            <div className="pf-detail__header-right">
+              <nav className="pf-detail__ranges" aria-label="Chart time range">
+                {DETAIL_RANGES.map(r => (
+                  <button
+                    key={r}
+                    className={`pf-detail__range-btn${detailRange === r ? ' pf-detail__range-btn--active' : ''}`}
+                    onClick={() => setDetailRange(r)}
+                    aria-pressed={detailRange === r}
+                  >
+                    {r}
+                  </button>
+                ))}
+              </nav>
+              <button
+                className="pf-detail__collapse-btn"
+                onClick={handleCollapse}
+                aria-label="Close portfolio detail"
+              >
+                <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true">
+                  <path d="M2 9L7 4L12 9" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round"/>
+                </svg>
+              </button>
+            </div>
           </div>
 
           {/* Area chart */}
