@@ -133,6 +133,47 @@ export const PRICE_HISTORIES: Record<string, Map<string, number>> = {
   SNX:    generatePrices('2025-07-10', TODAY,  142.38, 0.08,  0.25, 808),
 };
 
+// ─── Filtered portfolio history (for per-portfolio detail charts) ──────────
+export function buildPortfolioValueHistory(instrumentIds: string[]): PortfolioPoint[] {
+  const idSet = new Set(instrumentIds);
+  const pfTrades = TRADES.filter((t) => idSet.has(t.instrumentId))
+    .sort((a, b) => a.date.localeCompare(b.date));
+  if (pfTrades.length === 0) return [];
+
+  const startDate = pfTrades[0].date;
+  const positions: Record<string, Record<string, number>> = {};
+  let ti = 0;
+  const points: PortfolioPoint[] = [];
+
+  const cur = new Date(startDate + 'T00:00:00Z');
+  const end = new Date(TODAY + 'T00:00:00Z');
+
+  while (cur <= end) {
+    if (cur.getUTCDay() !== 0 && cur.getUTCDay() !== 6) {
+      const d = cur.toISOString().slice(0, 10);
+      while (ti < pfTrades.length && pfTrades[ti].date <= d) {
+        const tr = pfTrades[ti];
+        positions[tr.instrumentId] ??= {};
+        positions[tr.instrumentId][tr.accountId] ??= 0;
+        positions[tr.instrumentId][tr.accountId] +=
+          tr.type === 'buy' ? tr.quantity : -tr.quantity;
+        ti++;
+      }
+      let total = 0;
+      for (const id of idSet) {
+        const accts = positions[id];
+        if (!accts) continue;
+        const qty = Object.values(accts).reduce((s, q) => s + q, 0);
+        if (qty <= 0) continue;
+        total += qty * (PRICE_HISTORIES[id]?.get(d) ?? 0);
+      }
+      points.push({ date: d, ts: cur.getTime(), value: Math.round(total * 100) / 100 });
+    }
+    cur.setUTCDate(cur.getUTCDate() + 1);
+  }
+  return points;
+}
+
 // ─── Portfolio value history ───────────────────────────────────────────────
 function buildPortfolioHistory(): PortfolioPoint[] {
   const sorted = [...TRADES].sort((a, b) => a.date.localeCompare(b.date));
@@ -174,20 +215,25 @@ function buildPortfolioHistory(): PortfolioPoint[] {
 export const PORTFOLIO_HISTORY: PortfolioPoint[] = buildPortfolioHistory();
 
 // ─── Trade markers — mapped to portfolio value on trade date ───────────────
-export const TRADE_MARKERS: TradeMarker[] = TRADES.flatMap((tr) => {
-  const pt = PORTFOLIO_HISTORY.find((p) => p.date === tr.date);
-  if (!pt) return [];
-  return [{
-    tradeId:          tr.id,
-    ts:               new Date(tr.date + 'T00:00:00Z').getTime(),
-    portfolioValue:   pt.value,
-    type:             tr.type,
-    accountId:        tr.accountId,
-    instrumentSymbol: INSTRUMENTS[tr.instrumentId]?.symbol ?? tr.instrumentId,
-    quantity:         tr.quantity,
-    price:            tr.price,
-  }];
-});
+export function buildTradeMarkersFromHistory(history: PortfolioPoint[]): TradeMarker[] {
+  const byDate = new Map(history.map(p => [p.date, p]));
+  return TRADES.flatMap((tr) => {
+    const pt = byDate.get(tr.date);
+    if (!pt) return [];
+    return [{
+      tradeId:          tr.id,
+      ts:               new Date(tr.date + 'T00:00:00Z').getTime(),
+      portfolioValue:   pt.value,
+      type:             tr.type,
+      accountId:        tr.accountId,
+      instrumentSymbol: INSTRUMENTS[tr.instrumentId]?.symbol ?? tr.instrumentId,
+      quantity:         tr.quantity,
+      price:            tr.price,
+    }];
+  });
+}
+
+export const TRADE_MARKERS: TradeMarker[] = buildTradeMarkersFromHistory(PORTFOLIO_HISTORY);
 
 // ─── Current holdings with P&L ─────────────────────────────────────────────
 function buildHoldings(prevTradingDay: string | undefined): HoldingRow[] {

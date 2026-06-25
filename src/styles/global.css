@@ -661,6 +661,16 @@ body {
   font-weight: 500;
   color: var(--ink-muted);
   letter-spacing: 0.02em;
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+}
+
+.chart-title__note {
+  font-size: 0.5625rem;
+  font-weight: 400;
+  color: var(--ink-faint);
+  letter-spacing: 0.03em;
 }
 
 .chart-range {
@@ -1343,16 +1353,16 @@ body {
   color: var(--ink-muted);
 }
 
-/* Detail panel — slides open below the folder */
+/* Detail panel — slides open below the folder grid */
 .pf-detail {
   display: flex;
   flex-direction: column;
-  gap: var(--s3);
+  gap: 0;
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: 8px;
-  padding: var(--s4);
-  animation: pf-detail-in 180ms ease-out both;
+  overflow: hidden;
+  animation: pf-detail-in 200ms ease-out both;
 }
 
 @keyframes pf-detail-in {
@@ -1360,52 +1370,185 @@ body {
   to   { opacity: 1; transform: translateY(0);    }
 }
 
-.pf-detail__metrics {
+/* Chart header — title + range tabs */
+.pf-detail__chart-header {
   display: flex;
-  gap: var(--s6);
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--s3) var(--s4) var(--s2);
+}
+
+.pf-detail__chart-title {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.pf-detail__color-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.pf-detail__chart-note {
+  font-size: 0.5625rem;
+  font-weight: 400;
+  letter-spacing: 0.03em;
+  color: var(--ink-faint);
+  text-transform: none;
+  margin-left: var(--s1);
+}
+
+.pf-detail__ranges {
+  display: flex;
+  gap: 2px;
+}
+
+.pf-detail__range-btn {
+  font-size: 0.6875rem;
+  font-family: 'IBM Plex Mono', monospace;
+  padding: 2px var(--s2);
+  border: none;
+  border-radius: 4px;
+  background: none;
+  color: var(--ink-faint);
+  cursor: pointer;
+  transition: background 120ms ease, color 120ms ease;
+}
+
+.pf-detail__range-btn:hover {
+  background: var(--surface-hover);
+  color: var(--ink-muted);
+}
+
+.pf-detail__range-btn--active {
+  background: var(--surface-active);
+  color: var(--ink);
+  font-weight: 600;
+}
+
+/* Area chart container */
+.pf-detail__chart {
+  height: 160px;
+  padding: 0 0 var(--s2);
+}
+
+.pf-detail__chart-empty {
+  height: 80px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.75rem;
+  color: var(--ink-faint);
+}
+
+/* Metrics row — 4 columns, separated by subtle vertical lines */
+.pf-detail__metrics {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  border-top: 1px solid var(--border-subtle, var(--border));
+  border-bottom: 1px solid var(--border-subtle, var(--border));
 }
 
 .pf-detail__metric {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 1px;
+  padding: var(--s3) var(--s4);
+}
+
+.pf-detail__metric + .pf-detail__metric {
+  border-left: 1px solid var(--border-subtle, var(--border));
 }
 
 .pf-detail__metric-label {
   font-size: 0.5625rem;
   font-weight: 600;
-  letter-spacing: 0.05em;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--ink-faint);
 }
 
 .pf-detail__metric-value {
-  font-size: 0.9375rem;
+  font-size: 0.875rem;
   font-weight: 600;
   color: var(--ink);
+  line-height: 1.2;
 }
 
+.pf-detail__metric--primary .pf-detail__metric-value {
+  font-size: 1rem;
+}
+
+.pf-detail__metric-sub {
+  font-size: 0.6875rem;
+  font-weight: 500;
+  line-height: 1;
+  margin-top: 1px;
+}
+
+/* Holdings table */
 .pf-detail__holdings {
   display: flex;
   flex-direction: column;
-  gap: 1px;
-  border-top: 1px solid var(--border-subtle, var(--border));
-  padding-top: var(--s2);
+  padding: var(--s2) 0 var(--s3);
 }
 
 .pf-detail__holding {
   display: grid;
-  grid-template-columns: 3rem 1fr 6rem 4.5rem;
+  grid-template-columns: 5rem 1fr 7.5rem 7.5rem;
   gap: var(--s2);
   align-items: center;
-  padding: 4px 0;
+  padding: 5px var(--s4);
+  transition: background 100ms ease;
+}
+
+.pf-detail__holding:hover:not(.pf-detail__holding--header) {
+  background: var(--surface-hover);
+}
+
+.pf-detail__holding--header {
+  font-size: 0.5625rem;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--ink-faint);
+  padding-bottom: var(--s2);
+  border-bottom: 1px solid var(--border-subtle, var(--border));
+  margin-bottom: 2px;
+  cursor: default;
+}
+
+.pf-detail__holding--header span:nth-child(3),
+.pf-detail__holding--header span:nth-child(4) {
+  text-align: right;
+}
+
+.pf-detail__holding--unowned {
+  opacity: 0.45;
 }
 
 .pf-detail__sym {
-  font-size: 0.75rem;
-  font-weight: 600;
+  font-size: 0.6875rem;
+  font-weight: 700;
   color: var(--ink);
   font-family: 'IBM Plex Mono', monospace;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Name column: name text + allocation bar */
+.pf-detail__name-col {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
 }
 
 .pf-detail__hname {
@@ -1416,16 +1559,66 @@ body {
   text-overflow: ellipsis;
 }
 
+/* Allocation row: bar track + percentage */
+.pf-detail__alloc {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+}
+
+.pf-detail__alloc-track {
+  flex: 1;
+  height: 3px;
+  background: var(--border);
+  border-radius: 2px;
+  overflow: hidden;
+}
+
+.pf-detail__alloc-fill {
+  height: 100%;
+  border-radius: 2px;
+  opacity: 0.75;
+  transition: width 400ms ease-out;
+}
+
+.pf-detail__alloc-pct {
+  font-size: 0.5625rem;
+  color: var(--ink-faint);
+  min-width: 2.5rem;
+  text-align: right;
+  flex-shrink: 0;
+}
+
+/* Market value */
 .pf-detail__mv {
   font-size: 0.75rem;
   color: var(--ink-muted);
   text-align: right;
 }
 
-.pf-detail__ret {
+/* P&L cell — stacked amount + % */
+.pf-detail__pnl {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 1px;
+}
+
+.pf-detail__pnl-amt {
   font-size: 0.75rem;
   font-weight: 500;
-  text-align: right;
+}
+
+.pf-detail__pnl-pct {
+  font-size: 0.625rem;
+  font-weight: 500;
+}
+
+.pf-detail__empty-holdings {
+  font-size: 0.75rem;
+  color: var(--ink-faint);
+  text-align: center;
+  padding: var(--s4);
 }
 
 /* Paper content — top 3 holdings shown when folder opens */
@@ -1460,6 +1653,7 @@ body {
 
 @media (prefers-reduced-motion: reduce) {
   .pf-detail { animation: none; }
+  .pf-detail__alloc-fill { transition: none; }
 }
 
 /* ─── Portfolio manager modal ────────────────────────────────────────────── */

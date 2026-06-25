@@ -1,9 +1,14 @@
+import { useMemo } from 'react';
 import {
   AreaChart, Area, XAxis, YAxis,
   CartesianGrid, Tooltip, ResponsiveContainer, ReferenceDot,
 } from 'recharts';
 import { format } from 'date-fns';
-import { PORTFOLIO_HISTORY, TRADE_MARKERS } from '../data/mock';
+import {
+  PORTFOLIO_HISTORY, TRADE_MARKERS, INSTRUMENTS,
+  buildTradeMarkersFromHistory,
+} from '../data/mock';
+import { usePortfolioHistory } from '../hooks/usePortfolioHistory';
 import type { TimeRange, TradeMarker } from '../types/portfolio';
 
 interface Props {
@@ -16,17 +21,17 @@ const TODAY_TS = new Date('2026-06-22T00:00:00Z').getTime();
 const DAY_MS = 24 * 60 * 60 * 1000;
 const RANGES: TimeRange[] = ['1M', '3M', '6M', '1Y', 'All'];
 
-// Dates that must always survive downsampling so bisection can land on them exactly
-const TRADE_DATE_SET = new Set(TRADE_MARKERS.map((m) => new Date(m.ts).toISOString().slice(0, 10)));
+// Instruments that appear in the total portfolio (all of them)
+const ALL_INSTRUMENT_IDS = Object.keys(INSTRUMENTS);
 
 // Thin daily data to ~1 point per week for the All view, always keeping trade dates.
 // Without this, the All range has ~1341 points over ~1100px (0.82px/pt) and Recharts'
 // pixel-based bisection skips roughly 1 in 5 data points entirely.
-function downsample(points: typeof PORTFOLIO_HISTORY, step: number) {
+function downsample<T extends { date: string }>(points: T[], step: number, tradeDateSet: Set<string>): T[] {
   return points.filter((p, i) =>
     i % step === 0 ||
     i === points.length - 1 ||
-    TRADE_DATE_SET.has(p.date)
+    tradeDateSet.has(p.date),
   );
 }
 
@@ -127,20 +132,46 @@ function ChartTooltip({ active, payload, label, markers }: TooltipContentProps) 
 }
 
 export function PortfolioChart({ timeRange, onRangeChange, selectedAccountId }: Props) {
-  const cutoff = cutoffForRange(timeRange);
-  const filteredHistory = PORTFOLIO_HISTORY.filter((p) => p.ts >= cutoff);
-  // Downsample to ~5-day steps for All view to ensure every point has ≥1px
-  const chartHistory = timeRange === 'All' ? downsample(filteredHistory, 5) : filteredHistory;
-  const filteredMarkers = TRADE_MARKERS.filter((m) => m.ts >= cutoff);
+  // Fetch real history for all instruments; GBM PORTFOLIO_HISTORY used while loading
+  const { history: realHistory, loading, isReal } = usePortfolioHistory(ALL_INSTRUMENT_IDS);
 
-  const minTs = filteredHistory[0]?.ts ?? 0;
-  const maxTs = filteredHistory[filteredHistory.length - 1]?.ts ?? 0;
-  const axisTicks = getAxisTicks(timeRange, minTs, maxTs);
+  const baseHistory   = !loading && realHistory.length > 0 ? realHistory : PORTFOLIO_HISTORY;
+  const baseMarkers   = useMemo(
+    () => !loading && realHistory.length > 0
+      ? buildTradeMarkersFromHistory(realHistory)
+      : TRADE_MARKERS,
+    [loading, realHistory],
+  );
+
+  // Rebuild trade-date set whenever markers change (needed by downsample)
+  const tradeDateSet  = useMemo(
+    () => new Set(baseMarkers.map(m => new Date(m.ts).toISOString().slice(0, 10))),
+    [baseMarkers],
+  );
+
+  const cutoff = cutoffForRange(timeRange);
+  const filteredHistory = baseHistory.filter((p) => p.ts >= cutoff);
+  const chartHistory    = timeRange === 'All'
+    ? downsample(filteredHistory, 5, tradeDateSet)
+    : filteredHistory;
+  const filteredMarkers = baseMarkers.filter((m) => m.ts >= cutoff);
+
+  const minTs      = filteredHistory[0]?.ts ?? 0;
+  const maxTs      = filteredHistory[filteredHistory.length - 1]?.ts ?? 0;
+  const axisTicks  = getAxisTicks(timeRange, minTs, maxTs);
 
   return (
     <section className="chart-section" aria-label="Portfolio performance chart">
       <div className="chart-header">
-        <span className="chart-title">Portfolio value over time</span>
+        <span className="chart-title">
+          Portfolio value over time
+          {loading && (
+            <span className="chart-title__note">loading real prices…</span>
+          )}
+          {!loading && !isReal && (
+            <span className="chart-title__note">simulated history</span>
+          )}
+        </span>
         <nav className="chart-range" aria-label="Time range">
           {RANGES.map((r) => (
             <button

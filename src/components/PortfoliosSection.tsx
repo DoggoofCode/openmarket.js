@@ -1,8 +1,14 @@
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
+import {
+  AreaChart, Area, XAxis, YAxis, Tooltip, ResponsiveContainer, ReferenceDot,
+} from 'recharts';
+import { format } from 'date-fns';
 import Folder from './Folder';
-import { INSTRUMENTS } from '../data/mock';
-import type { HoldingRow, Portfolio } from '../types/portfolio';
+import { INSTRUMENTS, TRADES, buildPortfolioValueHistory } from '../data/mock';
+import { usePortfolioHistory } from '../hooks/usePortfolioHistory';
+import type { HoldingRow, Portfolio, TimeRange, PortfolioPoint, TradeMarker } from '../types/portfolio';
 
+// ── Formatters ─────────────────────────────────────────────────────────────
 const fmtCompact = (v: number) =>
   new Intl.NumberFormat('en-US', {
     style: 'currency', currency: 'USD',
@@ -15,24 +21,176 @@ const fmtFull = (v: number) =>
     minimumFractionDigits: 2,
   }).format(v);
 
+const fmtSigned = (v: number) =>
+  (v >= 0 ? '+' : '−') +
+  new Intl.NumberFormat('en-US', {
+    style: 'currency', currency: 'USD',
+    minimumFractionDigits: 2,
+  }).format(Math.abs(v));
+
+const fmtYAxis = (v: number): string => {
+  if (v >= 1_000_000) return `$${(v / 1_000_000).toFixed(1)}M`;
+  if (v >= 1_000)     return `$${(v / 1_000).toFixed(0)}k`;
+  return `$${v}`;
+};
+
+// ── Chart helpers ──────────────────────────────────────────────────────────
+const DETAIL_RANGES: TimeRange[] = ['1M', '3M', '6M', '1Y', 'All'];
+const RANGE_DAYS: Record<TimeRange, number> = { '1M': 30, '3M': 90, '6M': 180, '1Y': 365, 'All': 0 };
+
+const prefersReducedMotion =
+  typeof window !== 'undefined' &&
+  window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+function miniTickFormat(ts: number, range: TimeRange): string {
+  const d = new Date(ts);
+  if (range === '1M' || range === '3M') return format(d, 'MMM d');
+  if (range === '6M' || range === '1Y') return format(d, 'MMM yy');
+  return format(d, 'yyyy');
+}
+
+function getMiniTicks(points: PortfolioPoint[], range: TimeRange): number[] {
+  if (points.length < 2) return [];
+  const min = points[0].ts;
+  const max = points[points.length - 1].ts;
+  const count = range === '1M' || range === '3M' ? 3 : 5;
+  return Array.from({ length: count }, (_, i) =>
+    Math.round(min + (i / (count - 1)) * (max - min)),
+  );
+}
+
+// ── Tooltip ────────────────────────────────────────────────────────────────
+const FIVE_DAYS_MS = 5 * 24 * 60 * 60 * 1000;
+
+interface MiniTooltipProps {
+  active?: boolean;
+  payload?: Array<{ value?: number }>;
+  label?: number;
+  markers?: TradeMarker[];
+}
+
+function MiniTooltip({ active, payload, label, markers = [] }: MiniTooltipProps) {
+  if (!active || !payload?.length) return null;
+  const value = payload[0]?.value as number | undefined;
+  if (value === undefined) return null;
+  const hoveredTs = Number(label);
+  const nearby = markers
+    .filter(m => Math.abs(m.ts - hoveredTs) <= FIVE_DAYS_MS)
+    .sort((a, b) => Math.abs(a.ts - hoveredTs) - Math.abs(b.ts - hoveredTs));
+  return (
+    <div className="chart-tooltip" role="tooltip">
+      <div className="chart-tooltip__date">{format(new Date(hoveredTs), 'd MMM yyyy')}</div>
+      <div className="chart-tooltip__value num">{fmtFull(value)}</div>
+      {nearby.map(t => (
+        <div key={t.tradeId} className="chart-tooltip__trade">
+          <span className={t.type === 'buy' ? 'gain' : 'loss'}>
+            {t.type === 'buy' ? '▲' : '▼'}
+          </span>{' '}
+          {t.instrumentSymbol} × {t.quantity} @ ${t.price.toFixed(2)}
+          {t.ts !== hoveredTs && (
+            <span className="faint" style={{ marginLeft: 6, fontSize: '0.625rem' }}>
+              {format(new Date(t.ts), 'd MMM')}
+            </span>
+          )}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+// ── Component ──────────────────────────────────────────────────────────────
 interface Props {
-  portfolios:   Portfolio[];
-  holdings:     HoldingRow[];
+  portfolios:    Portfolio[];
+  holdings:      HoldingRow[];
   onOpenManager: () => void;
 }
 
 export function PortfoliosSection({ portfolios, holdings, onOpenManager }: Props) {
-  const [activeId, setActiveId] = useState<string | null>(null);
+  const [activeId, setActiveId]       = useState<string | null>(null);
+  const [detailRange, setDetailRange] = useState<TimeRange>('All');
 
-  // Holdings keyed by instrumentId for O(1) lookup
   const holdingByInstrId = new Map(holdings.map(h => [h.instrumentId, h]));
+  const activePf = activeId ? (portfolios.find(p => p.id === activeId) ?? null) : null;
+
+  // Real historical prices via the API hook (called unconditionally per Rules of Hooks)
+  const { history: realHistory, loading: pfLoading, isReal: pfIsReal } =
+    usePortfolioHistory(activePf?.instrumentIds ?? []);
+
+  // GBM fallback — computed synchronously so the chart renders immediately while
+  // the API fetch is in flight, then replaced once real data arrives.
+  const gbmHistory = useMemo(() => {
+    if (!activePf || activePf.instrumentIds.length === 0) return [];
+    return buildPortfolioValueHistory(activePf.instrumentIds);
+  }, [activePf]);
+
+  const pfHistory: PortfolioPoint[] =
+    !pfLoading && realHistory.length > 0 ? realHistory : gbmHistory;
+
+  // Slice to selected time range
+  const chartData = useMemo((): PortfolioPoint[] => {
+    if (pfHistory.length === 0) return [];
+    if (detailRange === 'All') return pfHistory;
+    const cutoff = Date.now() - RANGE_DAYS[detailRange] * 86_400_000;
+    const filtered = pfHistory.filter(p => p.ts >= cutoff);
+    return filtered.length > 1 ? filtered : pfHistory;
+  }, [pfHistory, detailRange]);
+
+  const axisTicks = getMiniTicks(chartData, detailRange);
+
+  // Buy/sell markers for this portfolio's instruments, filtered to chart range
+  const pfTradeMarkers = useMemo((): TradeMarker[] => {
+    if (!activePf || pfHistory.length === 0) return [];
+    const idSet = new Set(activePf.instrumentIds);
+    const valueByDate = new Map(pfHistory.map(p => [p.date, p]));
+    const rangeMin = chartData[0]?.ts ?? 0;
+    const rangeMax = chartData[chartData.length - 1]?.ts ?? Infinity;
+    return TRADES
+      .filter(t => idSet.has(t.instrumentId))
+      .flatMap(t => {
+        const pt = valueByDate.get(t.date);
+        if (!pt) return [];
+        const ts = new Date(t.date + 'T00:00:00Z').getTime();
+        if (ts < rangeMin || ts > rangeMax) return [];
+        return [{
+          tradeId: t.id,
+          ts,
+          portfolioValue: pt.value,
+          type: t.type,
+          accountId: t.accountId,
+          instrumentSymbol: INSTRUMENTS[t.instrumentId]?.symbol ?? t.instrumentId,
+          quantity: t.quantity,
+          price: t.price,
+        }];
+      });
+  }, [activePf, pfHistory, chartData]);
+
+  // ── Active portfolio metrics ────────────────────────────────────────────
+  const pfHoldings: HoldingRow[] = activePf
+    ? activePf.instrumentIds
+        .map(id => holdingByInstrId.get(id))
+        .filter((h): h is HoldingRow => !!h)
+    : [];
+
+  const unownedIds = activePf
+    ? activePf.instrumentIds.filter(id => !holdingByInstrId.has(id))
+    : [];
+
+  const totalValue    = pfHoldings.reduce((s, h) => s + h.marketValue, 0);
+  const totalInvested = pfHoldings.reduce((s, h) => s + h.quantity * h.avgCostBasis, 0);
+  const totalPnlAmt   = totalValue - totalInvested;
+  const totalPnlPct   = totalInvested > 0 ? (totalPnlAmt / totalInvested) * 100 : 0;
+  const dayPnl        = pfHoldings.reduce((s, h) => s + h.marketValue * (h.dayChangePct / 100), 0);
+  const dayPnlPct     = totalValue > 0 ? (dayPnl / totalValue) * 100 : 0;
+
+  // ── Holdings sorted by market value desc ────────────────────────────────
+  const sortedHoldings = [...pfHoldings].sort((a, b) => b.marketValue - a.marketValue);
 
   return (
     <section className="pf-section">
+
       {/* ── Header ──────────────────────────────────────────────────────── */}
       <div className="pf-section__header">
         <span className="pf-section__title">Portfolios</span>
-
         <button
           className="pf-menu__btn"
           onClick={onOpenManager}
@@ -51,18 +209,17 @@ export function PortfoliosSection({ portfolios, holdings, onOpenManager }: Props
         </div>
       )}
 
-      {/* ── Folder grid — layout never changes when detail opens ────────── */}
+      {/* ── Folder grid ─────────────────────────────────────────────────── */}
       {portfolios.length > 0 && (
         <div className="pf-grid">
           {portfolios.map(pf => {
-            const pfHoldings = pf.instrumentIds
+            const pfH = pf.instrumentIds
               .map(id => holdingByInstrId.get(id))
               .filter((h): h is HoldingRow => !!h);
+            const tv = pfH.reduce((s, h) => s + h.marketValue, 0);
+            const isActive = activeId === pf.id;
 
-            const totalValue = pfHoldings.reduce((s, h) => s + h.marketValue, 0);
-            const isActive   = activeId === pf.id;
-
-            const top3 = [...pfHoldings]
+            const top3 = [...pfH]
               .sort((a, b) => b.totalReturnPct - a.totalReturnPct)
               .slice(0, 3);
 
@@ -88,7 +245,7 @@ export function PortfoliosSection({ portfolios, holdings, onOpenManager }: Props
                 </div>
                 <div className="pf-card__label">
                   <span className="pf-card__name">{pf.name}</span>
-                  <span className="pf-card__value num">{fmtCompact(totalValue)}</span>
+                  <span className="pf-card__value num">{fmtCompact(tv)}</span>
                 </div>
               </div>
             );
@@ -96,72 +253,251 @@ export function PortfoliosSection({ portfolios, holdings, onOpenManager }: Props
         </div>
       )}
 
-      {/* ── Detail panel — sibling to grid, full width, no layout shift ── */}
-      {(() => {
-        if (!activeId) return null;
-        const pf = portfolios.find(p => p.id === activeId);
-        if (!pf) return null;
+      {/* ── Detail panel ────────────────────────────────────────────────── */}
+      {activePf && (
+        <div className="pf-detail" key={activeId}>
 
-        const pfHoldings = pf.instrumentIds
-          .map(id => holdingByInstrId.get(id))
-          .filter((h): h is HoldingRow => !!h);
-
-        const totalValue = pfHoldings.reduce((s, h) => s + h.marketValue, 0);
-        const dayPnl     = pfHoldings.reduce((s, h) => s + h.marketValue * (h.dayChangePct / 100), 0);
-
-        // Also show instruments in portfolio that aren't currently held
-        const unownedIds = pf.instrumentIds.filter(id => !holdingByInstrId.has(id));
-
-        return (
-          <div className="pf-detail" key={activeId}>
-            <div className="pf-detail__metrics">
-              <div className="pf-detail__metric">
-                <span className="pf-detail__metric-label">Total value</span>
-                <span className="pf-detail__metric-value num">{fmtFull(totalValue)}</span>
-              </div>
-              <div className="pf-detail__metric">
-                <span className="pf-detail__metric-label">Day P&amp;L</span>
-                <span className={`pf-detail__metric-value num${dayPnl >= 0 ? ' gain' : ' loss'}`}>
-                  {dayPnl >= 0 ? '+' : ''}{fmtFull(dayPnl)}
-                </span>
-              </div>
-              <div className="pf-detail__metric">
-                <span className="pf-detail__metric-label">Holdings</span>
-                <span className="pf-detail__metric-value num">{pfHoldings.length}</span>
-              </div>
-            </div>
-
-            {pfHoldings.length > 0 && (
-              <div className="pf-detail__holdings">
-                {pfHoldings.map(h => (
-                  <div key={h.instrumentId} className="pf-detail__holding">
-                    <span className="pf-detail__sym">{h.symbol}</span>
-                    <span className="pf-detail__hname">{h.name}</span>
-                    <span className="pf-detail__mv num">{fmtFull(h.marketValue)}</span>
-                    <span className={`pf-detail__ret num${h.totalReturnPct >= 0 ? ' gain' : ' loss'}`}>
-                      {h.totalReturnPct >= 0 ? '+' : ''}{h.totalReturnPct.toFixed(2)}%
-                    </span>
-                  </div>
-                ))}
-                {unownedIds.map(id => (
-                  <div key={id} className="pf-detail__holding">
-                    <span className="pf-detail__sym">{INSTRUMENTS[id]?.symbol ?? id}</span>
-                    <span className="pf-detail__hname">{INSTRUMENTS[id]?.name}</span>
-                    <span className="pf-detail__mv num" style={{ color: 'var(--ink-faint)' }}>—</span>
-                    <span className="pf-detail__ret num" style={{ color: 'var(--ink-faint)' }}>not held</span>
-                  </div>
-                ))}
-              </div>
-            )}
-
-            {pfHoldings.length === 0 && pf.instrumentIds.length === 0 && (
-              <p style={{ fontSize: '0.75rem', color: 'var(--ink-faint)', textAlign: 'center', padding: 'var(--s3) 0' }}>
-                No instruments in this portfolio.
-              </p>
-            )}
+          {/* Chart header */}
+          <div className="pf-detail__chart-header">
+            <span className="pf-detail__chart-title">
+              <span
+                className="pf-detail__color-dot"
+                style={{ background: activePf.color }}
+                aria-hidden="true"
+              />
+              {activePf.name}
+              {pfLoading && (
+                <span className="pf-detail__chart-note">loading real prices…</span>
+              )}
+              {!pfLoading && !pfIsReal && (
+                <span className="pf-detail__chart-note">simulated history</span>
+              )}
+            </span>
+            <nav className="pf-detail__ranges" aria-label="Chart time range">
+              {DETAIL_RANGES.map(r => (
+                <button
+                  key={r}
+                  className={`pf-detail__range-btn${detailRange === r ? ' pf-detail__range-btn--active' : ''}`}
+                  onClick={() => setDetailRange(r)}
+                  aria-pressed={detailRange === r}
+                >
+                  {r}
+                </button>
+              ))}
+            </nav>
           </div>
-        );
-      })()}
+
+          {/* Area chart */}
+          {chartData.length > 1 ? (
+            <div className="pf-detail__chart" aria-label={`${activePf.name} value chart`}>
+              <ResponsiveContainer width="100%" height="100%">
+                <AreaChart data={chartData} margin={{ top: 4, right: 4, left: 0, bottom: 0 }}>
+                  <defs>
+                    <linearGradient id="pfDetailGrad" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%"   stopColor={activePf.color} stopOpacity={0.22} />
+                      <stop offset="100%" stopColor={activePf.color} stopOpacity={0}    />
+                    </linearGradient>
+                  </defs>
+
+                  <XAxis
+                    dataKey="ts"
+                    type="number"
+                    scale="time"
+                    domain={['dataMin', 'dataMax']}
+                    ticks={axisTicks}
+                    tickFormatter={(ts: number) => miniTickFormat(ts, detailRange)}
+                    tick={{ fill: 'var(--ink-faint)', fontSize: 10, fontFamily: 'IBM Plex Mono, monospace' }}
+                    axisLine={{ stroke: 'var(--border)' }}
+                    tickLine={false}
+                    dy={5}
+                  />
+
+                  <YAxis
+                    tickFormatter={fmtYAxis}
+                    tick={{ fill: 'var(--ink-faint)', fontSize: 10, fontFamily: 'IBM Plex Mono, monospace' }}
+                    axisLine={false}
+                    tickLine={false}
+                    width={52}
+                    dx={-2}
+                  />
+
+                  <Tooltip
+                    content={(props) => (
+                      <MiniTooltip
+                        active={props.active}
+                        payload={props.payload as Array<{ value?: number }> | undefined}
+                        label={props.label as number | undefined}
+                        markers={pfTradeMarkers}
+                      />
+                    )}
+                    cursor={{ stroke: 'var(--border)', strokeWidth: 1, strokeDasharray: '3 3' }}
+                  />
+
+                  <Area
+                    type="monotone"
+                    dataKey="value"
+                    stroke={activePf.color}
+                    strokeWidth={1.5}
+                    fill="url(#pfDetailGrad)"
+                    dot={false}
+                    activeDot={{ r: 3, fill: activePf.color, stroke: 'var(--bg)', strokeWidth: 2 }}
+                    isAnimationActive={!prefersReducedMotion}
+                    animationDuration={600}
+                    animationEasing="ease-out"
+                  />
+
+                  {pfTradeMarkers.map(marker => {
+                    const size = 5;
+                    const hw = size * 0.75;
+                    return (
+                      <ReferenceDot
+                        key={marker.tradeId}
+                        x={marker.ts}
+                        y={marker.portfolioValue}
+                        r={0}
+                        shape={(shapeProps: unknown) => {
+                          const { cx = 0, cy = 0 } = shapeProps as { cx?: number; cy?: number };
+                          return marker.type === 'buy' ? (
+                            <g pointerEvents="none">
+                              <polygon
+                                points={`${cx},${cy - size} ${cx + hw},${cy + size * 0.5} ${cx - hw},${cy + size * 0.5}`}
+                                fill="var(--chart-buy)"
+                                stroke="var(--bg)"
+                                strokeWidth={1.5}
+                              />
+                            </g>
+                          ) : (
+                            <g pointerEvents="none">
+                              <polygon
+                                points={`${cx},${cy + size} ${cx + hw},${cy - size * 0.5} ${cx - hw},${cy - size * 0.5}`}
+                                fill="var(--chart-sell)"
+                                stroke="var(--bg)"
+                                strokeWidth={1.5}
+                              />
+                            </g>
+                          );
+                        }}
+                      />
+                    );
+                  })}
+                </AreaChart>
+              </ResponsiveContainer>
+            </div>
+          ) : (
+            <div className="pf-detail__chart-empty">
+              No price history available
+            </div>
+          )}
+
+          {/* Metrics row */}
+          <div className="pf-detail__metrics">
+            <div className="pf-detail__metric pf-detail__metric--primary">
+              <span className="pf-detail__metric-label">Current value</span>
+              <span className="pf-detail__metric-value num">{fmtFull(totalValue)}</span>
+            </div>
+            <div className="pf-detail__metric">
+              <span className="pf-detail__metric-label">Invested</span>
+              <span className="pf-detail__metric-value num">{fmtFull(totalInvested)}</span>
+            </div>
+            <div className="pf-detail__metric">
+              <span className="pf-detail__metric-label">Total return</span>
+              <span className={`pf-detail__metric-value num${totalPnlAmt >= 0 ? ' gain' : ' loss'}`}>
+                {fmtSigned(totalPnlAmt)}
+              </span>
+              <span className={`pf-detail__metric-sub num${totalPnlAmt >= 0 ? ' gain' : ' loss'}`}>
+                {totalPnlPct >= 0 ? '+' : ''}{totalPnlPct.toFixed(2)}%
+              </span>
+            </div>
+            <div className="pf-detail__metric">
+              <span className="pf-detail__metric-label">Day P&amp;L</span>
+              <span className={`pf-detail__metric-value num${dayPnl >= 0 ? ' gain' : ' loss'}`}>
+                {fmtSigned(dayPnl)}
+              </span>
+              <span className={`pf-detail__metric-sub num${dayPnl >= 0 ? ' gain' : ' loss'}`}>
+                {dayPnlPct >= 0 ? '+' : ''}{dayPnlPct.toFixed(2)}%
+              </span>
+            </div>
+          </div>
+
+          {/* Holdings table */}
+          {(pfHoldings.length > 0 || unownedIds.length > 0) && (
+            <div className="pf-detail__holdings">
+              <div className="pf-detail__holding pf-detail__holding--header" aria-hidden="true">
+                <span>Symbol</span>
+                <span>Name &amp; allocation</span>
+                <span>Market value</span>
+                <span>Gain / Loss</span>
+              </div>
+
+              {sortedHoldings.map(h => {
+                const alloc   = totalValue > 0 ? (h.marketValue / totalValue) * 100 : 0;
+                const costAmt = h.quantity * h.avgCostBasis;
+                const pnlAmt  = h.marketValue - costAmt;
+
+                return (
+                  <div
+                    key={`${h.instrumentId}-${h.accountId}`}
+                    className="pf-detail__holding"
+                  >
+                    <span className="pf-detail__sym">{h.symbol}</span>
+
+                    <div className="pf-detail__name-col">
+                      <span className="pf-detail__hname">{h.name}</span>
+                      <div className="pf-detail__alloc">
+                        <div className="pf-detail__alloc-track">
+                          <div
+                            className="pf-detail__alloc-fill"
+                            style={{
+                              width: `${alloc}%`,
+                              background: activePf.color,
+                            }}
+                          />
+                        </div>
+                        <span className="pf-detail__alloc-pct num">{alloc.toFixed(1)}%</span>
+                      </div>
+                    </div>
+
+                    <span className="pf-detail__mv num">{fmtFull(h.marketValue)}</span>
+
+                    <div className="pf-detail__pnl">
+                      <span className={`pf-detail__pnl-amt num${pnlAmt >= 0 ? ' gain' : ' loss'}`}>
+                        {fmtSigned(pnlAmt)}
+                      </span>
+                      <span className={`pf-detail__pnl-pct num${h.totalReturnPct >= 0 ? ' gain' : ' loss'}`}>
+                        {h.totalReturnPct >= 0 ? '+' : ''}{h.totalReturnPct.toFixed(2)}%
+                      </span>
+                    </div>
+                  </div>
+                );
+              })}
+
+              {unownedIds.map(id => (
+                <div key={id} className="pf-detail__holding pf-detail__holding--unowned">
+                  <span className="pf-detail__sym">{INSTRUMENTS[id]?.symbol ?? id}</span>
+                  <div className="pf-detail__name-col">
+                    <span className="pf-detail__hname">{INSTRUMENTS[id]?.name}</span>
+                    <div className="pf-detail__alloc">
+                      <div className="pf-detail__alloc-track" />
+                      <span className="pf-detail__alloc-pct num">—</span>
+                    </div>
+                  </div>
+                  <span className="pf-detail__mv num" style={{ color: 'var(--ink-faint)' }}>—</span>
+                  <div className="pf-detail__pnl">
+                    <span className="pf-detail__pnl-amt num" style={{ color: 'var(--ink-faint)' }}>not held</span>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {pfHoldings.length === 0 && unownedIds.length === 0 && (
+            <p className="pf-detail__empty-holdings">
+              No instruments assigned to this portfolio.
+            </p>
+          )}
+        </div>
+      )}
+
     </section>
   );
 }
