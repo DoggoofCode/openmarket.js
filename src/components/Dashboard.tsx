@@ -15,6 +15,7 @@ import {
   ACCOUNTS, HOLDINGS, INSTRUMENTS,
   TOTAL_DAY_CHANGE_PCT,
 } from '../data/mock';
+import userData from '../data/userData.json';
 import { useLivePrices } from '../hooks/useLivePrices';
 import type { PriceSourceInfo } from '../hooks/useLivePrices';
 import { useLiveStream } from '../hooks/useLiveStream';
@@ -27,7 +28,7 @@ function loadPortfolios(): Portfolio[] {
     const v = localStorage.getItem(PF_LS_KEY);
     if (v) return JSON.parse(v) as Portfolio[];
   } catch { /* ignore */ }
-  return [];
+  return userData.defaultPortfolios as Portfolio[];
 }
 
 function savePortfolios(pfs: Portfolio[]) {

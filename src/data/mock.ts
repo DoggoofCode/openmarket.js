@@ -2,6 +2,15 @@ import type {
   Instrument, Account, TradeEvent,
   PortfolioPoint, TradeMarker, HoldingRow,
 } from '../types/portfolio';
+import userData from './userData.json';
+
+// ─── User data (loaded from userData.json — swap the file to change portfolios) ──
+export const INSTRUMENTS: Record<string, Instrument> =
+  userData.instruments as Record<string, Instrument>;
+
+export const ACCOUNTS: Account[] = userData.accounts as Account[];
+
+export const TRADES: TradeEvent[] = userData.trades as TradeEvent[];
 
 // ─── Seeded RNG (Mulberry32) ───────────────────────────────────────────────
 function mulberry32(seed: number): () => number {
@@ -55,83 +64,44 @@ function generatePrices(
   return prices;
 }
 
-// ─── Instruments ───────────────────────────────────────────────────────────
-export const INSTRUMENTS: Record<string, Instrument> = {
-  AAPL: {
-    id: 'AAPL', symbol: 'AAPL', name: 'Apple Inc.',
-    type: 'stock', currency: 'USD', exchange: 'NASDAQ',
-  },
-  TSLA: {
-    id: 'TSLA', symbol: 'TSLA', name: 'Tesla Inc.',
-    type: 'stock', currency: 'USD', exchange: 'NASDAQ',
-  },
-  NVDA: {
-    id: 'NVDA', symbol: 'NVDA', name: 'NVIDIA Corp.',
-    type: 'stock', currency: 'USD', exchange: 'NASDAQ',
-  },
-  VOO: {
-    id: 'VOO', symbol: 'VOO', name: 'Vanguard S&P 500 ETF',
-    type: 'etf', currency: 'USD', exchange: 'NYSE Arca',
-  },
-  URTH: {
-    id: 'URTH', symbol: 'URTH', name: 'iShares MSCI World ETF',
-    type: 'etf', currency: 'USD', exchange: 'NYSE Arca',
-  },
-  UST425: {
-    id: 'UST425', symbol: 'UST 4.25%', name: 'US Treasury 4.25% 2027',
-    type: 'fixed-coupon', currency: 'USD',
-    couponRate: 4.25, maturityDate: '2027-11-15',
-  },
-  DEB25: {
-    id: 'DEB25', symbol: 'DE 2.5%', name: 'German Bund 2.5% 2028',
-    type: 'fixed-coupon', currency: 'EUR',
-    couponRate: 2.5, maturityDate: '2028-08-15',
-  },
-  SNX: {
-    id: 'SNX', symbol: 'SNX', name: 'TD SYNNEX Corp.',
-    type: 'stock', currency: 'USD', exchange: 'NYSE',
-  },
-
+// ─── GBM simulation parameters (internal — not user data) ──────────────────
+// Drift and volatility are approximate annualised estimates for fallback charts.
+// The live Yahoo Finance API replaces these for all equity/ETF instruments.
+const GBM_PARAMS: Record<string, { drift: number; vol: number; seed: number }> = {
+  AAPL:   { drift: 0.12,  vol: 0.28, seed: 101 },
+  TSLA:   { drift: 0.04,  vol: 0.60, seed: 202 },
+  NVDA:   { drift: 0.40,  vol: 0.55, seed: 303 },
+  VOO:    { drift: 0.10,  vol: 0.18, seed: 404 },
+  URTH:   { drift: 0.08,  vol: 0.16, seed: 505 },
+  UST425: { drift: 0.003, vol: 0.04, seed: 606 },
+  DEB25:  { drift: 0.002, vol: 0.05, seed: 707 },
+  SNX:    { drift: 0.08,  vol: 0.25, seed: 808 },
 };
-
-// ─── Accounts ──────────────────────────────────────────────────────────────
-export const ACCOUNTS: Account[] = [
-  { id: 'fidelity', name: 'Fidelity Brokerage', institution: 'Fidelity', type: 'brokerage' },
-  { id: 'vanguard', name: 'Vanguard ISA',        institution: 'Vanguard', type: 'isa'       },
-  { id: 'ibkr',     name: 'Interactive Brokers', institution: 'IBKR',     type: 'pension'   },
-];
-
-// ─── Trade events ──────────────────────────────────────────────────────────
-export const TRADES: TradeEvent[] = [
-  { id: 't1',  date: '2021-05-03', instrumentId: 'VOO',    accountId: 'vanguard', type: 'buy',  quantity: 30,  price: 384.44 },
-  { id: 't2',  date: '2022-03-15', instrumentId: 'AAPL',   accountId: 'fidelity', type: 'buy',  quantity: 50,  price: 155.09 },
-  { id: 't3',  date: '2022-07-01', instrumentId: 'URTH',   accountId: 'vanguard', type: 'buy',  quantity: 25,  price: 107.76 },
-  { id: 't4',  date: '2022-09-20', instrumentId: 'AAPL',   accountId: 'fidelity', type: 'buy',  quantity: 30,  price: 156.90 },
-  { id: 't5',  date: '2022-10-17', instrumentId: 'VOO',    accountId: 'vanguard', type: 'buy',  quantity: 20,  price: 337.00 },
-  { id: 't6',  date: '2023-01-10', instrumentId: 'TSLA',   accountId: 'ibkr',     type: 'buy',  quantity: 20,  price: 118.85 },
-  { id: 't7',  date: '2023-06-01', instrumentId: 'NVDA',   accountId: 'fidelity', type: 'buy',  quantity: 15,  price: 39.77  },
-  { id: 't8',  date: '2023-09-15', instrumentId: 'UST425', accountId: 'vanguard', type: 'buy',  quantity: 500, price: 97.80  },
-  { id: 't9',  date: '2024-01-15', instrumentId: 'NVDA',   accountId: 'fidelity', type: 'buy',  quantity: 10,  price: 54.71  },
-  { id: 't10', date: '2024-02-15', instrumentId: 'TSLA',   accountId: 'ibkr',     type: 'sell', quantity: 10,  price: 200.45 },
-  { id: 't11', date: '2024-03-20', instrumentId: 'DEB25',  accountId: 'ibkr',     type: 'buy',  quantity: 300, price: 99.00  },
-  { id: 't12', date: '2025-07-10', instrumentId: 'NVDA',   accountId: 'fidelity', type: 'buy',  quantity: 5,   price: 164.10 },
-  { id: 't13', date: '2025-07-10', instrumentId: 'SNX',    accountId: 'fidelity', type: 'buy',  quantity: 30,  price: 142.38 },
-];
 
 // ─── Price histories (GBM simulation — chart only; live API overrides current prices) ──
 const TODAY = new Date().toISOString().slice(0, 10);
-const PORTFOLIO_START = '2021-05-03';
 
-export const PRICE_HISTORIES: Record<string, Map<string, number>> = {
-  AAPL:   generatePrices('2022-03-15', TODAY,  155.09, 0.12,  0.28, 101),
-  TSLA:   generatePrices('2023-01-10', TODAY,  118.85, 0.04,  0.60, 202),
-  NVDA:   generatePrices('2023-06-01', TODAY,   39.77, 0.40,  0.55, 303),
-  VOO:    generatePrices('2021-05-03', TODAY,  384.44, 0.10,  0.18, 404),
-  URTH:   generatePrices('2022-07-01', TODAY,  107.76, 0.08,  0.16, 505),
-  UST425: generatePrices('2023-09-15', TODAY,   97.80, 0.003, 0.04, 606),
-  DEB25:  generatePrices('2024-03-20', TODAY,   99.00, 0.002, 0.05, 707),
-  SNX:    generatePrices('2025-07-10', TODAY,  142.38, 0.08,  0.25, 808),
-};
+// Derive startDate and startPrice from the first trade per instrument so that
+// adding new instruments to userData.json automatically gets a GBM fallback.
+function buildPriceHistories(): Record<string, Map<string, number>> {
+  const firstTrade = new Map<string, TradeEvent>();
+  for (const tr of TRADES) {
+    const existing = firstTrade.get(tr.instrumentId);
+    if (!existing || tr.date < existing.date) firstTrade.set(tr.instrumentId, tr);
+  }
+
+  const result: Record<string, Map<string, number>> = {};
+  for (const [id, params] of Object.entries(GBM_PARAMS)) {
+    const ft = firstTrade.get(id);
+    if (!ft) continue;
+    result[id] = generatePrices(ft.date, TODAY, ft.price, params.drift, params.vol, params.seed);
+  }
+  return result;
+}
+
+export const PRICE_HISTORIES: Record<string, Map<string, number>> = buildPriceHistories();
+
+const PORTFOLIO_START = [...TRADES].sort((a, b) => a.date.localeCompare(b.date))[0]?.date ?? TODAY;
 
 // ─── Filtered portfolio history (for per-portfolio detail charts) ──────────
 export function buildPortfolioValueHistory(instrumentIds: string[]): PortfolioPoint[] {
