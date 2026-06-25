@@ -36,7 +36,9 @@ const UA = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (
 // Boot a Yahoo Finance session cookie so the WS handshake is accepted
 async function fetchYahooCookies() {
   try {
-    const res = await fetch('https://finance.yahoo.com', {
+    // fc.yahoo.com sets the A3 auth cookie required by the WS streamer;
+    // finance.yahoo.com stopped setting cookies (requires JS execution now).
+    const res = await fetch('https://fc.yahoo.com', {
       headers: { 'User-Agent': UA },
     });
     const setCookieHeaders = res.headers.raw()['set-cookie'] ?? [];

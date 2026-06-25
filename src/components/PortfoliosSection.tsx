@@ -1,6 +1,7 @@
 import { useState, useMemo } from 'react';
 import {
   AreaChart, Area, XAxis, YAxis, Tooltip, ResponsiveContainer, ReferenceDot,
+  PieChart, Pie, Cell,
 } from 'recharts';
 import { format } from 'date-fns';
 import Folder from './Folder';
@@ -98,6 +99,105 @@ function MiniTooltip({ active, payload, label, markers = [] }: MiniTooltipProps)
   );
 }
 
+// ── Pie charts ─────────────────────────────────────────────────────────────
+const SLICE_COLORS = [
+  '#6366f1', '#22c55e', '#f59e0b', '#ef4444',
+  '#3b82f6', '#ec4899', '#14b8a6', '#f97316',
+];
+
+interface PieSlice {
+  name: string;
+  value: number;
+  color: string;
+  isLoss?: boolean;
+}
+
+function DonutUnit({
+  title,
+  data,
+  fmtVal,
+}: {
+  title: string;
+  data: PieSlice[];
+  fmtVal: (v: number) => string;
+}) {
+  const total = data.reduce((s, d) => s + d.value, 0);
+  if (data.length === 0 || total < 0.01) {
+    return (
+      <div className="pf-detail__pie-unit">
+        <span className="pf-detail__pie-title">{title}</span>
+        <span className="pf-detail__pie-empty">—</span>
+      </div>
+    );
+  }
+  return (
+    <div className="pf-detail__pie-unit">
+      <span className="pf-detail__pie-title">{title}</span>
+      <div className="pf-detail__pie-body">
+        <PieChart width={112} height={112}>
+          <Pie
+            data={data}
+            dataKey="value"
+            cx="50%"
+            cy="50%"
+            innerRadius={30}
+            outerRadius={48}
+            strokeWidth={1.5}
+            stroke="var(--bg)"
+            isAnimationActive={!prefersReducedMotion}
+            animationDuration={400}
+            animationEasing="ease-out"
+          >
+            {data.map((d, i) => (
+              <Cell key={i} fill={d.color} opacity={d.isLoss ? 0.35 : 1} />
+            ))}
+          </Pie>
+          <Tooltip
+            allowEscapeViewBox={{ x: true, y: true }}
+            wrapperStyle={{ zIndex: 10, pointerEvents: 'none' }}
+            content={(props) => {
+              if (!props.active || !props.payload?.length) return null;
+              const entry = props.payload[0] as {
+                name?: string; value?: number;
+                payload?: { isLoss?: boolean };
+              };
+              const name   = entry.name ?? '';
+              const value  = entry.value ?? 0;
+              const isLoss = entry.payload?.isLoss;
+              const pct    = total > 0 ? ((value / total) * 100).toFixed(1) : '0.0';
+              return (
+                <div className="pf-pie-tooltip" role="tooltip">
+                  <div className="pf-pie-tooltip__name">{name}</div>
+                  <div className={`pf-pie-tooltip__value num${isLoss ? ' loss' : ''}`}>
+                    {isLoss ? '−' : ''}{fmtVal(value)}
+                  </div>
+                  <div className="pf-pie-tooltip__pct num">{pct}%</div>
+                </div>
+              );
+            }}
+          />
+        </PieChart>
+        <ul className="pf-detail__pie-legend" role="list">
+          {data.map((d, i) => {
+            const pct = total > 0 ? (d.value / total) * 100 : 0;
+            return (
+              <li key={i} className="pf-detail__pie-legend-item">
+                <span
+                  className="pf-detail__pie-dot"
+                  style={{ background: d.color, opacity: d.isLoss ? 0.35 : 1 }}
+                  aria-hidden="true"
+                />
+                <span className="pf-detail__pie-sym">{d.name}</span>
+                <span className="pf-detail__pie-pct num">{pct.toFixed(0)}%</span>
+              </li>
+            );
+          })}
+        </ul>
+      </div>
+    </div>
+  );
+}
+
 // ── Component ──────────────────────────────────────────────────────────────
 interface Props {
   portfolios:    Portfolio[];
@@ -176,6 +276,24 @@ export function PortfoliosSection({ portfolios, holdings, onOpenManager }: Props
 
   // ── Holdings sorted by market value desc ────────────────────────────────
   const sortedHoldings = [...pfHoldings].sort((a, b) => b.marketValue - a.marketValue);
+
+  const allocationData: PieSlice[] = sortedHoldings.map((h, i) => ({
+    name: h.symbol,
+    value: h.marketValue,
+    color: SLICE_COLORS[i % SLICE_COLORS.length],
+  }));
+
+  const profitsData: PieSlice[] = sortedHoldings
+    .map((h, i) => {
+      const pnl = h.marketValue - h.quantity * h.avgCostBasis;
+      return {
+        name: h.symbol,
+        value: Math.abs(pnl),
+        color: SLICE_COLORS[i % SLICE_COLORS.length],
+        isLoss: pnl < 0,
+      };
+    })
+    .filter(d => d.value > 0.005);
 
   return (
     <section className="pf-section">
@@ -410,83 +528,72 @@ export function PortfoliosSection({ portfolios, holdings, onOpenManager }: Props
             </div>
           </div>
 
-          {/* Holdings table */}
+          {/* Holdings + pie charts */}
           {(pfHoldings.length > 0 || unownedIds.length > 0) && (
             <div className="pf-detail__holdings">
-              <div className="pf-detail__holding pf-detail__holding--header" aria-hidden="true">
-                <span>Symbol</span>
-                <span>Name &amp; allocation</span>
-                <span>Market value</span>
-                <span>Day P&amp;L</span>
-                <span>Total return</span>
-              </div>
+              <div className="pf-detail__holdings-split">
 
-              {sortedHoldings.map(h => {
-                const alloc      = totalValue > 0 ? (h.marketValue / totalValue) * 100 : 0;
-                const costAmt    = h.quantity * h.avgCostBasis;
-                const totalPnl   = h.marketValue - costAmt;
-                const dayPnlAmt  = Math.round(h.marketValue * (h.dayChangePct / 100) * 100) / 100;
+                {/* Left: two pie charts */}
+                {sortedHoldings.length > 0 && (
+                  <div className="pf-detail__pie-panel">
+                    <DonutUnit title="Allocation" data={allocationData} fmtVal={fmtCompact} />
+                    <DonutUnit title="P&L breakdown" data={profitsData} fmtVal={fmtFull} />
+                  </div>
+                )}
 
-                return (
-                  <div
-                    key={`${h.instrumentId}-${h.accountId}`}
-                    className="pf-detail__holding"
-                  >
-                    <span className="pf-detail__sym">{h.symbol}</span>
+                {/* Right: compact table */}
+                <div className="pf-detail__holdings-left">
+                  <div className="pf-detail__holding pf-detail__holding--header" aria-hidden="true">
+                    <span>Symbol</span>
+                    <span>Name</span>
+                    <span>Market value</span>
+                    <span>Day P&amp;L</span>
+                    <span>Total return</span>
+                  </div>
 
-                    <div className="pf-detail__name-col">
-                      <span className="pf-detail__hname">{h.name}</span>
-                      <div className="pf-detail__alloc">
-                        <div className="pf-detail__alloc-track">
-                          <div
-                            className="pf-detail__alloc-fill"
-                            style={{ width: `${alloc}%`, background: activePf.color }}
-                          />
+                  {sortedHoldings.map(h => {
+                    const costAmt   = h.quantity * h.avgCostBasis;
+                    const totalPnl  = h.marketValue - costAmt;
+                    const dayPnlAmt = Math.round(h.marketValue * (h.dayChangePct / 100) * 100) / 100;
+                    return (
+                      <div key={`${h.instrumentId}-${h.accountId}`} className="pf-detail__holding">
+                        <span className="pf-detail__sym">{h.symbol}</span>
+                        <span className="pf-detail__hname">{h.name}</span>
+                        <span className="pf-detail__mv num">{fmtFull(h.marketValue)}</span>
+                        <div className="pf-detail__pnl">
+                          <span className={`pf-detail__pnl-amt num${dayPnlAmt >= 0 ? ' gain' : ' loss'}`}>
+                            {fmtSigned(dayPnlAmt)}
+                          </span>
+                          <span className={`pf-detail__pnl-pct num${h.dayChangePct >= 0 ? ' gain' : ' loss'}`}>
+                            {h.dayChangePct >= 0 ? '+' : ''}{h.dayChangePct.toFixed(2)}%
+                          </span>
                         </div>
-                        <span className="pf-detail__alloc-pct num">{alloc.toFixed(1)}%</span>
+                        <div className="pf-detail__pnl">
+                          <span className={`pf-detail__pnl-amt num${totalPnl >= 0 ? ' gain' : ' loss'}`}>
+                            {fmtSigned(totalPnl)}
+                          </span>
+                          <span className={`pf-detail__pnl-pct num${h.totalReturnPct >= 0 ? ' gain' : ' loss'}`}>
+                            {h.totalReturnPct >= 0 ? '+' : ''}{h.totalReturnPct.toFixed(2)}%
+                          </span>
+                        </div>
                       </div>
-                    </div>
+                    );
+                  })}
 
-                    <span className="pf-detail__mv num">{fmtFull(h.marketValue)}</span>
-
-                    <div className="pf-detail__pnl">
-                      <span className={`pf-detail__pnl-amt num${dayPnlAmt >= 0 ? ' gain' : ' loss'}`}>
-                        {fmtSigned(dayPnlAmt)}
-                      </span>
-                      <span className={`pf-detail__pnl-pct num${h.dayChangePct >= 0 ? ' gain' : ' loss'}`}>
-                        {h.dayChangePct >= 0 ? '+' : ''}{h.dayChangePct.toFixed(2)}%
-                      </span>
+                  {unownedIds.map(id => (
+                    <div key={id} className="pf-detail__holding pf-detail__holding--unowned">
+                      <span className="pf-detail__sym">{INSTRUMENTS[id]?.symbol ?? id}</span>
+                      <span className="pf-detail__hname">{INSTRUMENTS[id]?.name}</span>
+                      <span className="pf-detail__mv num" style={{ color: 'var(--ink-faint)' }}>—</span>
+                      <div className="pf-detail__pnl">
+                        <span className="pf-detail__pnl-amt num" style={{ color: 'var(--ink-faint)' }}>not held</span>
+                      </div>
+                      <div className="pf-detail__pnl" />
                     </div>
-
-                    <div className="pf-detail__pnl">
-                      <span className={`pf-detail__pnl-amt num${totalPnl >= 0 ? ' gain' : ' loss'}`}>
-                        {fmtSigned(totalPnl)}
-                      </span>
-                      <span className={`pf-detail__pnl-pct num${h.totalReturnPct >= 0 ? ' gain' : ' loss'}`}>
-                        {h.totalReturnPct >= 0 ? '+' : ''}{h.totalReturnPct.toFixed(2)}%
-                      </span>
-                    </div>
-                  </div>
-                );
-              })}
-
-              {unownedIds.map(id => (
-                <div key={id} className="pf-detail__holding pf-detail__holding--unowned">
-                  <span className="pf-detail__sym">{INSTRUMENTS[id]?.symbol ?? id}</span>
-                  <div className="pf-detail__name-col">
-                    <span className="pf-detail__hname">{INSTRUMENTS[id]?.name}</span>
-                    <div className="pf-detail__alloc">
-                      <div className="pf-detail__alloc-track" />
-                      <span className="pf-detail__alloc-pct num">—</span>
-                    </div>
-                  </div>
-                  <span className="pf-detail__mv num" style={{ color: 'var(--ink-faint)' }}>—</span>
-                  <div className="pf-detail__pnl">
-                    <span className="pf-detail__pnl-amt num" style={{ color: 'var(--ink-faint)' }}>not held</span>
-                  </div>
-                  <div className="pf-detail__pnl" />
+                  ))}
                 </div>
-              ))}
+
+              </div>
             </div>
           )}
 
