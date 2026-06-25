@@ -4,7 +4,7 @@ import {
 } from 'recharts';
 import { format } from 'date-fns';
 import Folder from './Folder';
-import { INSTRUMENTS, TRADES, buildPortfolioValueHistory } from '../data/mock';
+import { INSTRUMENTS, TRADES } from '../data/mock';
 import { usePortfolioHistory } from '../hooks/usePortfolioHistory';
 import type { HoldingRow, Portfolio, TimeRange, PortfolioPoint, TradeMarker } from '../types/portfolio';
 
@@ -113,18 +113,10 @@ export function PortfoliosSection({ portfolios, holdings, onOpenManager }: Props
   const activePf = activeId ? (portfolios.find(p => p.id === activeId) ?? null) : null;
 
   // Real historical prices via the API hook (called unconditionally per Rules of Hooks)
-  const { history: realHistory, loading: pfLoading, isReal: pfIsReal } =
+  const { history: realHistory, loading: pfLoading } =
     usePortfolioHistory(activePf?.instrumentIds ?? []);
 
-  // GBM fallback — computed synchronously so the chart renders immediately while
-  // the API fetch is in flight, then replaced once real data arrives.
-  const gbmHistory = useMemo(() => {
-    if (!activePf || activePf.instrumentIds.length === 0) return [];
-    return buildPortfolioValueHistory(activePf.instrumentIds);
-  }, [activePf]);
-
-  const pfHistory: PortfolioPoint[] =
-    !pfLoading && realHistory.length > 0 ? realHistory : gbmHistory;
+  const pfHistory: PortfolioPoint[] = realHistory;
 
   // Slice to selected time range
   const chartData = useMemo((): PortfolioPoint[] => {
@@ -267,10 +259,7 @@ export function PortfoliosSection({ portfolios, holdings, onOpenManager }: Props
               />
               {activePf.name}
               {pfLoading && (
-                <span className="pf-detail__chart-note">loading real prices…</span>
-              )}
-              {!pfLoading && !pfIsReal && (
-                <span className="pf-detail__chart-note">simulated history</span>
+                <span className="pf-detail__chart-note">loading…</span>
               )}
             </span>
             <nav className="pf-detail__ranges" aria-label="Chart time range">
@@ -288,7 +277,9 @@ export function PortfoliosSection({ portfolios, holdings, onOpenManager }: Props
           </div>
 
           {/* Area chart */}
-          {chartData.length > 1 ? (
+          {pfLoading ? (
+            <div className="pf-detail__chart-empty pf-detail__chart-empty--loading" aria-label="Loading chart" />
+          ) : chartData.length > 1 ? (
             <div className="pf-detail__chart" aria-label={`${activePf.name} value chart`}>
               <ResponsiveContainer width="100%" height="100%">
                 <AreaChart data={chartData} margin={{ top: 4, right: 4, left: 0, bottom: 0 }}>

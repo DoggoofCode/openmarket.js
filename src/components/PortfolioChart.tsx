@@ -4,10 +4,7 @@ import {
   CartesianGrid, Tooltip, ResponsiveContainer, ReferenceDot,
 } from 'recharts';
 import { format } from 'date-fns';
-import {
-  PORTFOLIO_HISTORY, TRADE_MARKERS, INSTRUMENTS,
-  buildTradeMarkersFromHistory,
-} from '../data/mock';
+import { INSTRUMENTS, buildTradeMarkersFromHistory } from '../data/mock';
 import { usePortfolioHistory } from '../hooks/usePortfolioHistory';
 import type { TimeRange, TradeMarker } from '../types/portfolio';
 
@@ -132,25 +129,21 @@ function ChartTooltip({ active, payload, label, markers }: TooltipContentProps) 
 }
 
 export function PortfolioChart({ timeRange, onRangeChange, selectedAccountId }: Props) {
-  // Fetch real history for all instruments; GBM PORTFOLIO_HISTORY used while loading
-  const { history: realHistory, loading, isReal } = usePortfolioHistory(ALL_INSTRUMENT_IDS);
+  const { history: realHistory, loading } = usePortfolioHistory(ALL_INSTRUMENT_IDS);
 
-  const baseHistory   = !loading && realHistory.length > 0 ? realHistory : PORTFOLIO_HISTORY;
-  const baseMarkers   = useMemo(
-    () => !loading && realHistory.length > 0
-      ? buildTradeMarkersFromHistory(realHistory)
-      : TRADE_MARKERS,
-    [loading, realHistory],
+  const baseMarkers = useMemo(
+    () => realHistory.length > 0 ? buildTradeMarkersFromHistory(realHistory) : [],
+    [realHistory],
   );
 
   // Rebuild trade-date set whenever markers change (needed by downsample)
-  const tradeDateSet  = useMemo(
-    () => new Set(baseMarkers.map(m => new Date(m.ts).toISOString().slice(0, 10))),
+  const tradeDateSet = useMemo(
+    () => new Set(baseMarkers.map((m) => new Date(m.ts).toISOString().slice(0, 10))),
     [baseMarkers],
   );
 
   const cutoff = cutoffForRange(timeRange);
-  const filteredHistory = baseHistory.filter((p) => p.ts >= cutoff);
+  const filteredHistory = realHistory.filter((p) => p.ts >= cutoff);
   const chartHistory    = timeRange === 'All'
     ? downsample(filteredHistory, 5, tradeDateSet)
     : filteredHistory;
@@ -166,10 +159,7 @@ export function PortfolioChart({ timeRange, onRangeChange, selectedAccountId }: 
         <span className="chart-title">
           Portfolio value over time
           {loading && (
-            <span className="chart-title__note">loading real prices…</span>
-          )}
-          {!loading && !isReal && (
-            <span className="chart-title__note">simulated history</span>
+            <span className="chart-title__note">loading…</span>
           )}
         </span>
         <nav className="chart-range" aria-label="Time range">
@@ -187,7 +177,10 @@ export function PortfolioChart({ timeRange, onRangeChange, selectedAccountId }: 
       </div>
 
       <div className="chart-wrap">
-        <ResponsiveContainer width="100%" height="100%">
+        {loading || chartHistory.length === 0 ? (
+          <div className="chart-loading" aria-label="Loading chart data" />
+        ) : null}
+        <ResponsiveContainer width="100%" height="100%" style={{ opacity: loading || chartHistory.length === 0 ? 0 : 1 }}>
           <AreaChart data={chartHistory} margin={{ top: 4, right: 0, left: 0, bottom: 0 }}>
             <defs>
               <linearGradient id="areaGrad" x1="0" y1="0" x2="0" y2="1">

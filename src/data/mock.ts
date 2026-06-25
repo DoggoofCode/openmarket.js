@@ -101,89 +101,6 @@ function buildPriceHistories(): Record<string, Map<string, number>> {
 
 export const PRICE_HISTORIES: Record<string, Map<string, number>> = buildPriceHistories();
 
-const PORTFOLIO_START = [...TRADES].sort((a, b) => a.date.localeCompare(b.date))[0]?.date ?? TODAY;
-
-// ─── Filtered portfolio history (for per-portfolio detail charts) ──────────
-export function buildPortfolioValueHistory(instrumentIds: string[]): PortfolioPoint[] {
-  const idSet = new Set(instrumentIds);
-  const pfTrades = TRADES.filter((t) => idSet.has(t.instrumentId))
-    .sort((a, b) => a.date.localeCompare(b.date));
-  if (pfTrades.length === 0) return [];
-
-  const startDate = pfTrades[0].date;
-  const positions: Record<string, Record<string, number>> = {};
-  let ti = 0;
-  const points: PortfolioPoint[] = [];
-
-  const cur = new Date(startDate + 'T00:00:00Z');
-  const end = new Date(TODAY + 'T00:00:00Z');
-
-  while (cur <= end) {
-    if (cur.getUTCDay() !== 0 && cur.getUTCDay() !== 6) {
-      const d = cur.toISOString().slice(0, 10);
-      while (ti < pfTrades.length && pfTrades[ti].date <= d) {
-        const tr = pfTrades[ti];
-        positions[tr.instrumentId] ??= {};
-        positions[tr.instrumentId][tr.accountId] ??= 0;
-        positions[tr.instrumentId][tr.accountId] +=
-          tr.type === 'buy' ? tr.quantity : -tr.quantity;
-        ti++;
-      }
-      let total = 0;
-      for (const id of idSet) {
-        const accts = positions[id];
-        if (!accts) continue;
-        const qty = Object.values(accts).reduce((s, q) => s + q, 0);
-        if (qty <= 0) continue;
-        total += qty * (PRICE_HISTORIES[id]?.get(d) ?? 0);
-      }
-      points.push({ date: d, ts: cur.getTime(), value: Math.round(total * 100) / 100 });
-    }
-    cur.setUTCDate(cur.getUTCDate() + 1);
-  }
-  return points;
-}
-
-// ─── Portfolio value history ───────────────────────────────────────────────
-function buildPortfolioHistory(): PortfolioPoint[] {
-  const sorted = [...TRADES].sort((a, b) => a.date.localeCompare(b.date));
-  const positions: Record<string, Record<string, number>> = {};
-  let ti = 0;
-  const points: PortfolioPoint[] = [];
-
-  const cur = new Date(PORTFOLIO_START + 'T00:00:00Z');
-  const end = new Date(TODAY + 'T00:00:00Z');
-
-  while (cur <= end) {
-    if (cur.getUTCDay() !== 0 && cur.getUTCDay() !== 6) {
-      const d = cur.toISOString().slice(0, 10);
-
-      while (ti < sorted.length && sorted[ti].date <= d) {
-        const tr = sorted[ti];
-        positions[tr.instrumentId] ??= {};
-        positions[tr.instrumentId][tr.accountId] ??= 0;
-        positions[tr.instrumentId][tr.accountId] +=
-          tr.type === 'buy' ? tr.quantity : -tr.quantity;
-        ti++;
-      }
-
-      let total = 0;
-      for (const [id, accts] of Object.entries(positions)) {
-        const qty = Object.values(accts).reduce((s, q) => s + q, 0);
-        if (qty <= 0) continue;
-        total += qty * (PRICE_HISTORIES[id]?.get(d) ?? 0);
-      }
-
-      points.push({ date: d, ts: cur.getTime(), value: Math.round(total * 100) / 100 });
-    }
-    cur.setUTCDate(cur.getUTCDate() + 1);
-  }
-
-  return points;
-}
-
-export const PORTFOLIO_HISTORY: PortfolioPoint[] = buildPortfolioHistory();
-
 // ─── Trade markers — mapped to portfolio value on trade date ───────────────
 export function buildTradeMarkersFromHistory(history: PortfolioPoint[]): TradeMarker[] {
   const byDate = new Map(history.map(p => [p.date, p]));
@@ -202,8 +119,6 @@ export function buildTradeMarkersFromHistory(history: PortfolioPoint[]): TradeMa
     }];
   });
 }
-
-export const TRADE_MARKERS: TradeMarker[] = buildTradeMarkersFromHistory(PORTFOLIO_HISTORY);
 
 // ─── Current holdings with P&L ─────────────────────────────────────────────
 function buildHoldings(prevTradingDay: string | undefined): HoldingRow[] {
@@ -260,14 +175,17 @@ function buildHoldings(prevTradingDay: string | undefined): HoldingRow[] {
   return rows.sort((a, b) => b.marketValue - a.marketValue);
 }
 
-const prevTradingDay = PORTFOLIO_HISTORY[PORTFOLIO_HISTORY.length - 2]?.date;
-export const HOLDINGS: HoldingRow[] = buildHoldings(prevTradingDay);
+// Previous trading day (for GBM-based day-change on bonds; equities use live API)
+function getPrevTradingDay(): string {
+  const d = new Date(TODAY + 'T00:00:00Z');
+  do { d.setUTCDate(d.getUTCDate() - 1); } while (d.getUTCDay() === 0 || d.getUTCDay() === 6);
+  return d.toISOString().slice(0, 10);
+}
+
+export const HOLDINGS: HoldingRow[] = buildHoldings(getPrevTradingDay());
 
 export const TOTAL_PORTFOLIO_VALUE =
   Math.round(HOLDINGS.reduce((s, h) => s + h.marketValue, 0) * 100) / 100;
 
-export const TOTAL_DAY_CHANGE_PCT = (() => {
-  const last = PORTFOLIO_HISTORY[PORTFOLIO_HISTORY.length - 1]?.value ?? 0;
-  const prev = PORTFOLIO_HISTORY[PORTFOLIO_HISTORY.length - 2]?.value ?? last;
-  return prev > 0 ? Math.round(((last - prev) / prev) * 10000) / 100 : 0;
-})();
+// 0 until live prices load — live price hook overrides this in Dashboard
+export const TOTAL_DAY_CHANGE_PCT = 0;
