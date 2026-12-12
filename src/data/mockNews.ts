@@ -6,6 +6,7 @@ export interface NewsItem {
   link: string;
   summary?: string;
   dataSource?: 'mock' | 'finnhub' | 'newsapi';
+  articleId?: string | null; // internal DB id → links to /article/:id
 }
 
 const h = (n: number) => Date.now() - n * 60 * 60 * 1000;

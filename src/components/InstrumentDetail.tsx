@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { Link } from 'react-router-dom';
 import { format } from 'date-fns';
 import {
   AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip,
@@ -131,8 +132,8 @@ const SOURCE_LABEL: Record<string, string> = {
 };
 
 function NewsRow({ item }: { item: NewsItem }) {
-  return (
-    <a className="news-item" href={item.link} target="_blank" rel="noopener noreferrer">
+  const inner = (
+    <>
       <div className="news-item__content">
         <span className="news-item__publisher">{item.publisher}</span>
         <span className="news-item__headline">{item.title}</span>
@@ -151,8 +152,13 @@ function NewsRow({ item }: { item: NewsItem }) {
           </svg>
         </span>
       )}
-    </a>
+    </>
   );
+
+  if (item.articleId) {
+    return <Link className="news-item" to={`/article/${item.articleId}`}>{inner}</Link>;
+  }
+  return <a className="news-item" href={item.link} target="_blank" rel="noopener noreferrer">{inner}</a>;
 }
 
 function fmtYAxis(v: number) {
@@ -565,8 +571,11 @@ export function InstrumentDetail({ instrumentId }: Props) {
           );
         }
         if (news.length === 0) return null;
-        const visible = news.slice(0, visibleCount);
-        const hasMore = visibleCount < news.length;
+        const sorted = news.slice().sort((a, b) =>
+          (a.publisher === 'Seeking Alpha' ? 1 : 0) - (b.publisher === 'Seeking Alpha' ? 1 : 0)
+        );
+        const visible = sorted.slice(0, visibleCount);
+        const hasMore = visibleCount < sorted.length;
         return (
           <div className="instr-news">
             <div className="news-section-header">Newsroom</div>

@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { Dashboard } from './components/Dashboard';
+import { ArticlePage } from './components/ArticlePage';
 
 type Theme = 'dark' | 'light';
 
@@ -29,6 +30,7 @@ export function App() {
         <Route path="/instruments" element={<Dashboard theme={theme} onToggleTheme={toggleTheme} />} />
         <Route path="/instruments/:symbol" element={<Dashboard theme={theme} onToggleTheme={toggleTheme} />} />
         <Route path="/settings" element={<Dashboard theme={theme} onToggleTheme={toggleTheme} />} />
+        <Route path="/article/:id" element={<ArticlePage />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </BrowserRouter>

@@ -10,3 +10,5 @@ check-errors.mjs
 .impeccable/
 vite.config.ts.timestamp-*.mjs
 future.md
+api/cache/
+api/articles.db*
