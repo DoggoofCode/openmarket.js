@@ -2,12 +2,14 @@
 #
 #   cp docker-compose.example.yml docker-compose.yml
 #   cp .env.example .env   # add your API keys
-#   docker compose up --build
+#   docker compose pull && docker compose up -d   # prebuilt images from GHCR
+#   docker compose up --build -d                  # or build locally
 #
 # Then open http://localhost:8080
 
 services:
   api:
+    image: ghcr.io/doggoofcode/openmarket-api:latest
     build:
       context: .
       dockerfile: docker/api.Dockerfile
@@ -19,6 +21,7 @@ services:
     restart: unless-stopped
 
   web:
+    image: ghcr.io/doggoofcode/openmarket-web:latest
     build:
       context: .
       dockerfile: docker/web.Dockerfile
