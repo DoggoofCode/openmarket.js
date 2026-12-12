@@ -1,0 +1,35 @@
+name: Build OCI images
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        image: [api, web]
+    steps:
+      - uses: actions/checkout@v4
+
+      # The OCI exporter needs the docker-container driver, which buildx sets up
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Build ${{ matrix.image }} as OCI tarball
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: docker/${{ matrix.image }}.Dockerfile
+          tags: openmarket-${{ matrix.image }}:${{ github.sha }}
+          outputs: type=oci,dest=openmarket-${{ matrix.image }}.tar
+          cache-from: type=gha,scope=${{ matrix.image }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.image }}
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: openmarket-${{ matrix.image }}-oci
+          path: openmarket-${{ matrix.image }}.tar
+          retention-days: 14
