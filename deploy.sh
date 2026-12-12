@@ -8,6 +8,10 @@ DOMAIN="demo.vedjaggi.com"
 PM2_APP="openmarket-api"
 # ──────────────────────────────────────────────────────────────────────────────
 
+# Secrets (CLOUDFLARE_API_TOKEN) come from .env
+if [ -f .env ]; then set -a; source .env; set +a; fi
+: "${CLOUDFLARE_API_TOKEN:?CLOUDFLARE_API_TOKEN must be set in .env}"
+
 GREEN="\033[0;32m"
 YELLOW="\033[1;33m"
 RED="\033[0;31m"
